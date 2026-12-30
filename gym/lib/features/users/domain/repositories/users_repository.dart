@@ -40,4 +40,21 @@ abstract interface class UsersRepository {
     required UserId id,
     required PersonDraft draft,
   });
+
+  /// تغییر نوع پروفایل کاربر در باشگاه جاری.
+  Future<PersonRecord> changeKind({
+    required String gymId,
+    required UserId id,
+    required PersonKind kind,
+  });
+
+  /// تغییر وضعیت حساب کاربر.
+  Future<PersonRecord> updateStatus({
+    required String gymId,
+    required UserId id,
+    required UserStatus status,
+  });
+
+  /// حذف کاربر و پروفایل او از باشگاه جاری.
+  Future<void> delete({required String gymId, required UserId id});
 }
