@@ -344,6 +344,7 @@ class _FormBodyState extends ConsumerState<_FormBody> {
         ref.invalidate(usersFeedProvider(k));
       }
       ref.invalidate(coachesProvider);
+      ref.invalidate(athletesProvider);
       ref.invalidate(userDetailProvider(saved.user.id));
 
       if (mounted) context.go('/users/profile/${saved.user.id.value}');

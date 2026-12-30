@@ -86,7 +86,8 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
           CupertinoFormSection.insetGrouped(
             header: const Text('مشخصات کلاس'),
             children: [
-              _field('عنوان کلاس', _title, placeholder: 'مثلاً بدنسازی مقدماتی'),
+              _field('عنوان کلاس', _title,
+                  placeholder: 'مثلاً بدنسازی مقدماتی'),
               CupertinoFormRow(
                 prefix: const Text('مربی'),
                 child: coaches.when(
@@ -305,7 +306,8 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
     final capacity = _number(_capacity.text);
     if (capacity == null || capacity < 1) return 'ظرفیت باید حداقل ۱ نفر باشد.';
     final price = _number(_price.text);
-    if (price == null || price < 0) return 'شهریه را به‌صورت عدد معتبر وارد کنید.';
+    if (price == null || price < 0)
+      return 'شهریه را به‌صورت عدد معتبر وارد کنید.';
     final duration = _number(_duration.text);
     if (duration == null || duration < 1 || duration > 600) {
       return 'مدت کلاس باید بین ۱ تا ۶۰۰ دقیقه باشد.';
@@ -342,7 +344,8 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
     } on ClassesException catch (e) {
       if (mounted) await _alert(e.message);
     } catch (_) {
-      if (mounted) await _alert('ذخیره کلاس با خطا مواجه شد. دوباره تلاش کنید.');
+      if (mounted)
+        await _alert('ذخیره کلاس با خطا مواجه شد. دوباره تلاش کنید.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

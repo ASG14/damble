@@ -1,6 +1,6 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    hide GlobalCupertinoLocalizations;
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import '../core/design/app_tokens.dart';
 import 'router.dart';
 

@@ -7,6 +7,7 @@ import '../../users/domain/models/person_record.dart';
 import '../../users/presentation/providers/users_providers.dart';
 import '../domain/gym_class.dart';
 import 'providers/classes_providers.dart';
+import '../../enrollments/presentation/providers/enrollments_providers.dart';
 
 class ClassesPage extends ConsumerWidget {
   const ClassesPage({super.key});
@@ -65,6 +66,7 @@ class ClassesPage extends ConsumerWidget {
                     children: [
                       for (final gymClass in list)
                         CupertinoListTile(
+                          onTap: () => context.push('/classes/${gymClass.id}/enrollments'),
                           title: Text(gymClass.title),
                           subtitle: Text(
                             '${gymClass.description}\n'
@@ -73,9 +75,22 @@ class ClassesPage extends ConsumerWidget {
                             '${toPersianDigits('${gymClass.durationMinutes}')} دقیقه',
                           ),
                           additionalInfo: Text(formatToman(gymClass.priceToman)),
-                          trailing: Text(
-                            '${toPersianDigits('${gymClass.enrolled}')}/'
-                            '${toPersianDigits('${gymClass.capacity}')}',
+                          trailing: Consumer(
+                            builder: (context, ref, _) {
+                              final count = ref.watch(classEnrollmentCountProvider(gymClass.id));
+                              return count.when(
+                                loading: () => const CupertinoActivityIndicator(),
+                                error: (_, __) => Text('—/${toPersianDigits('${gymClass.capacity}')}'),
+                                data: (enrolled) => Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('${toPersianDigits('$enrolled')}/${toPersianDigits('${gymClass.capacity}')}'),
+                                    const SizedBox(width: 6),
+                                    const Icon(CupertinoIcons.chevron_left, size: 14),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
                         ),
                     ],

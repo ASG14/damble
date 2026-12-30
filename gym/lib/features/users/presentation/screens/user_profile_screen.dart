@@ -164,6 +164,7 @@ class _ProfileBody extends ConsumerWidget {
   void _invalidate(WidgetRef ref, UserId id) {
     ref.invalidate(userDetailProvider(id));
     ref.invalidate(coachesProvider);
+    ref.invalidate(athletesProvider);
     for (final kind in PersonKind.values) {
       ref.invalidate(usersFeedProvider(kind));
     }

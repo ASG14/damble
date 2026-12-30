@@ -4,6 +4,7 @@ import '../core/navigation/app_shell.dart';
 import '../features/classes/presentation/classes_page.dart';
 import '../features/classes/presentation/screens/class_form_screen.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/enrollments/presentation/screens/class_enrollments_screen.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/users/domain/models/person_kind.dart';
 import '../features/users/presentation/screens/user_form_screen.dart';
@@ -51,6 +52,12 @@ final appRouter = GoRouter(
           ),
         ),
         GoRoute(path: '/classes', builder: (_, __) => const ClassesPage()),
+        GoRoute(
+          path: '/classes/:classId/enrollments',
+          builder: (_, state) => ClassEnrollmentsScreen(
+            classId: state.pathParameters['classId']!,
+          ),
+        ),
         GoRoute(
           path: '/classes/new',
           builder: (_, __) => const ClassFormScreen(),

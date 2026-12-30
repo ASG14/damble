@@ -24,3 +24,11 @@ final coachesProvider = FutureProvider<List<PersonRecord>>((ref) {
         kind: PersonKind.coach,
       );
 });
+
+/// فهرست ورزشکاران؛ برای مدیریت ثبت‌نام کلاس‌ها استفاده می‌شود.
+final athletesProvider = FutureProvider<List<PersonRecord>>((ref) {
+  return ref.watch(usersRepositoryProvider).fetchAll(
+        gymId: ref.watch(currentGymIdProvider),
+        kind: PersonKind.athlete,
+      );
+});
