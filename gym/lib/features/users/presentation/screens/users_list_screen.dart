@@ -96,9 +96,15 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
           CupertinoSliverNavigationBar(
             largeTitle: Text(widget.kind.pluralLabel),
             trailing: CupertinoButton(
-              padding: EdgeInsets.zero,
+              color: AppColors.blue3,
+              borderRadius: BorderRadius.circular(10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               onPressed: () => context.push('/users/new/${widget.kind.code}'),
-              child: const Icon(CupertinoIcons.add),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(CupertinoIcons.add, size: 16),
+                const SizedBox(width: 5),
+                Text('افزودن ${widget.kind.label}')
+              ]),
             ),
           ),
           CupertinoSliverRefreshControl(onRefresh: notifier.refresh),

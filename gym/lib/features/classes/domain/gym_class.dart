@@ -1,53 +1,44 @@
 import '../../../core/domain/user/user.dart';
 import 'class_draft.dart';
+import 'class_session.dart';
 
-/// دوره یا کلاس متعلق به یک باشگاه و یک مربی.
 final class GymClass {
-  const GymClass({
-    required this.id,
-    required this.gymId,
-    required this.title,
-    required this.description,
-    required this.coachId,
-    required this.weekday,
-    required this.startTime,
-    required this.durationMinutes,
-    required this.capacity,
-    required this.enrolled,
-    required this.priceToman,
-    this.isActive = true,
-  });
-
+  const GymClass(
+      {required this.id,
+      required this.gymId,
+      required this.title,
+      required this.description,
+      required this.coachIds,
+      required this.sessions,
+      required this.capacity,
+      required this.enrolled,
+      required this.priceToman});
   final String id;
   final String gymId;
   final String title;
   final String description;
-  final UserId coachId;
-  final String weekday;
-
-  /// ساعت محلی با قالب ۲۴ ساعته HH:mm.
-  final String startTime;
-  final int durationMinutes;
+  final List<UserId> coachIds;
+  final List<ClassSession> sessions;
   final int capacity;
   final int enrolled;
   final int priceToman;
-  final bool isActive;
+  DateTime? get endsAt => sessions.isEmpty
+      ? null
+      : sessions.map((s) => s.endsAt).reduce((a, b) => a.isAfter(b) ? a : b);
+  bool get isCompleted => isCompletedAt(DateTime.now());
+  bool isCompletedAt(DateTime now) => endsAt != null && !now.isBefore(endsAt!);
 }
 
 abstract interface class ClassesRepository {
   Future<List<GymClass>> listClasses(String gymId);
-
-  Future<GymClass> createClass({
-    required String gymId,
-    required GymClassDraft draft,
-  });
+  Future<GymClass?> getClass({required String gymId, required String classId});
+  Future<GymClass> createClass(
+      {required String gymId, required GymClassDraft draft});
 }
 
 final class ClassesException implements Exception {
   const ClassesException(this.message);
-
   final String message;
-
   @override
   String toString() => message;
 }

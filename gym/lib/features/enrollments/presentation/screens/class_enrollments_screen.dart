@@ -26,21 +26,24 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
         middle: const Text('ثبت‌نام ورزشکاران'),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
-          onPressed: () => _showAthletePicker(context, ref, athletes.valueOrNull ?? const []),
+          onPressed: () => _showAthletePicker(
+              context, ref, athletes.valueOrNull ?? const []),
           child: const Icon(CupertinoIcons.person_add),
         ),
       ),
       child: SafeArea(
         child: classes.when(
           loading: () => const Center(child: CupertinoActivityIndicator()),
-          error: (_, __) => const Center(child: Text('خطا در دریافت اطلاعات کلاس.')),
+          error: (_, __) =>
+              const Center(child: Text('خطا در دریافت اطلاعات کلاس.')),
           data: (items) {
             GymClass? gymClass;
             for (final item in items) {
               if (item.id == classId) gymClass = item;
             }
             final selectedClass = gymClass;
-            if (selectedClass == null) return const Center(child: Text('کلاس یافت نشد.'));
+            if (selectedClass == null)
+              return const Center(child: Text('کلاس یافت نشد.'));
             return CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
@@ -50,13 +53,16 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
                       loading: () => const CupertinoActivityIndicator(),
                       error: (_, __) => const Text('خطا در دریافت ثبت‌نام‌ها.'),
                       data: (records) {
-                        final active = records.where((e) => e.status == EnrollmentStatus.active).length;
+                        final active = records
+                            .where((e) => e.status == EnrollmentStatus.active)
+                            .length;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(selectedClass.title, style: AppText.title),
                             const SizedBox(height: 8),
-                            Text('ظرفیت: $active از ${selectedClass.capacity} نفر'),
+                            Text(
+                                'ظرفیت: $active از ${selectedClass.capacity} نفر'),
                           ],
                         );
                       },
@@ -70,7 +76,8 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
                   error: (_, __) => SliverFillRemaining(
                     child: Center(
                       child: CupertinoButton(
-                        onPressed: () => ref.invalidate(classEnrollmentsProvider(classId)),
+                        onPressed: () =>
+                            ref.invalidate(classEnrollmentsProvider(classId)),
                         child: const Text('تلاش مجدد'),
                       ),
                     ),
@@ -78,24 +85,34 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
                   data: (records) {
                     if (records.isEmpty) {
                       return const SliverFillRemaining(
-                        child: Center(child: Text('هنوز ورزشکاری ثبت‌نام نشده است.')),
+                        child: Center(
+                            child: Text('هنوز ورزشکاری ثبت‌نام نشده است.')),
                       );
                     }
-                    final people = {for (final item in athletes.valueOrNull ?? const <PersonRecord>[]) item.user.id: item};
+                    final people = {
+                      for (final item
+                          in athletes.valueOrNull ?? const <PersonRecord>[])
+                        item.user.id: item
+                    };
                     return SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final enrollment = records[index];
                           final athlete = people[enrollment.athleteId];
                           return CupertinoListTile(
-                            title: Text(athlete?.user.fullName ?? 'ورزشکار حذف‌شده'),
+                            title: Text(
+                                athlete?.user.fullName ?? 'ورزشکار حذف‌شده'),
                             subtitle: Text(enrollment.status.label),
                             additionalInfo: Text(enrollment.athleteId.value),
-                            trailing: enrollment.status == EnrollmentStatus.active
+                            trailing: enrollment.status ==
+                                    EnrollmentStatus.active
                                 ? CupertinoButton(
                                     padding: EdgeInsets.zero,
-                                    onPressed: () => _cancel(context, ref, enrollment),
-                                    child: const Icon(CupertinoIcons.xmark_circle, color: AppColors.error),
+                                    onPressed: () =>
+                                        _cancel(context, ref, enrollment),
+                                    child: const Icon(
+                                        CupertinoIcons.xmark_circle,
+                                        color: AppColors.error),
                                   )
                                 : const Icon(CupertinoIcons.check_mark_circled),
                           );
@@ -127,10 +144,12 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
         builder: (context) => CupertinoAlertDialog(
           title: const Text('ورزشکاری در دسترس نیست'),
           content: const Text('ابتدا از بخش ورزشکاران، یک ورزشکار ثبت کنید.'),
-          actions: [CupertinoDialogAction(
-            child: const Text('متوجه شدم'),
-            onPressed: () => Navigator.of(context).pop(),
-          )],
+          actions: [
+            CupertinoDialogAction(
+              child: const Text('متوجه شدم'),
+              onPressed: () => Navigator.of(context).pop(),
+            )
+          ],
         ),
       );
       return;
@@ -158,7 +177,8 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _enroll(BuildContext context, WidgetRef ref, UserId athleteId) async {
+  Future<void> _enroll(
+      BuildContext context, WidgetRef ref, UserId athleteId) async {
     try {
       await ref.read(enrollmentsRepositoryProvider).enroll(
             gymId: ref.read(currentGymIdProvider),
@@ -172,10 +192,12 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
           context: context,
           builder: (context) => CupertinoAlertDialog(
             content: const Text('ورزشکار با موفقیت ثبت‌نام شد.'),
-            actions: [CupertinoDialogAction(
-              child: const Text('باشه'),
-              onPressed: () => Navigator.of(context).pop(),
-            )],
+            actions: [
+              CupertinoDialogAction(
+                child: const Text('باشه'),
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            ],
           ),
         );
       }
@@ -185,17 +207,20 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
           context: context,
           builder: (context) => CupertinoAlertDialog(
             content: Text(error.message),
-            actions: [CupertinoDialogAction(
-              child: const Text('باشه'),
-              onPressed: () => Navigator.of(context).pop(),
-            )],
+            actions: [
+              CupertinoDialogAction(
+                child: const Text('باشه'),
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            ],
           ),
         );
       }
     }
   }
 
-  Future<void> _cancel(BuildContext context, WidgetRef ref, Enrollment enrollment) async {
+  Future<void> _cancel(
+      BuildContext context, WidgetRef ref, Enrollment enrollment) async {
     final confirmed = await showCupertinoDialog<bool>(
       context: context,
       builder: (dialogContext) => CupertinoAlertDialog(
@@ -228,10 +253,12 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
           context: context,
           builder: (context) => CupertinoAlertDialog(
             content: Text(error.message),
-            actions: [CupertinoDialogAction(
-              child: const Text('باشه'),
-              onPressed: () => Navigator.of(context).pop(),
-            )],
+            actions: [
+              CupertinoDialogAction(
+                child: const Text('باشه'),
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            ],
           ),
         );
       }

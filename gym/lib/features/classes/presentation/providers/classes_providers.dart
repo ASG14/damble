@@ -5,9 +5,15 @@ import '../../domain/gym_class.dart';
 
 final classesRepositoryProvider =
     Provider<ClassesRepository>((ref) => MockClassesRepository());
+final classesProvider = FutureProvider<List<GymClass>>((ref) => ref
+    .watch(classesRepositoryProvider)
+    .listClasses(ref.watch(currentGymIdProvider)));
+final classDetailProvider = FutureProvider.family<GymClass?, String>(
+    (ref, id) => ref
+        .watch(classesRepositoryProvider)
+        .getClass(gymId: ref.watch(currentGymIdProvider), classId: id));
 
-final classesProvider = FutureProvider<List<GymClass>>((ref) {
-  return ref.watch(classesRepositoryProvider).listClasses(
-        ref.watch(currentGymIdProvider),
-      );
-});
+/// Clock tick keeps time-derived class/session states fresh while a page remains open.
+final classStatusClockProvider = StreamProvider<DateTime>((ref) =>
+    Stream<DateTime>.periodic(
+        const Duration(seconds: 30), (_) => DateTime.now()));

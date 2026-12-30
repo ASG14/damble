@@ -96,7 +96,8 @@ class MockUsersRepository implements UsersRepository {
           record.user.id != exceptId,
     );
     if (taken) {
-      throw const UsersException('این شماره موبایل قبلاً در این باشگاه ثبت شده است.');
+      throw const UsersException(
+          'این شماره موبایل قبلاً در این باشگاه ثبت شده است.');
     }
   }
 

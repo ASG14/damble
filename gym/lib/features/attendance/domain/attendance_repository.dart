@@ -1,4 +1,3 @@
-
 import '../../../core/domain/user/user.dart';
 import 'attendance_record.dart';
 

@@ -13,8 +13,18 @@ class MockEnrollmentsRepository implements EnrollmentsRepository {
         _usersRepository = usersRepository {
     // داده‌های نمونه با تعداد ثبت‌نام نمایش‌داده‌شده در کلاس‌های نمونه هماهنگ‌اند.
     const athleteIds = <String>[
-      'u3', 'u4', 'u7', 'u8', 'u11', 'u12',
-      'u15', 'u16', 'u19', 'u20', 'u23', 'u24',
+      'u3',
+      'u4',
+      'u7',
+      'u8',
+      'u11',
+      'u12',
+      'u15',
+      'u16',
+      'u19',
+      'u20',
+      'u23',
+      'u24',
     ];
     var sequence = 1;
     for (final athleteId in athleteIds) {
@@ -43,7 +53,8 @@ class MockEnrollmentsRepository implements EnrollmentsRepository {
   final List<Enrollment> _enrollments = [];
   int _sequence = 1;
 
-  Future<GymClass> _getClass({required String gymId, required String classId}) async {
+  Future<GymClass> _getClass(
+      {required String gymId, required String classId}) async {
     final classes = await _classesRepository.listClasses(gymId);
     for (final gymClass in classes) {
       if (gymClass.id == classId) return gymClass;
@@ -65,7 +76,8 @@ class MockEnrollmentsRepository implements EnrollmentsRepository {
   }
 
   @override
-  Future<int> activeCount({required String gymId, required String classId}) async {
+  Future<int> activeCount(
+      {required String gymId, required String classId}) async {
     final items = await listByClass(gymId: gymId, classId: classId);
     return items.where((item) => item.status == EnrollmentStatus.active).length;
   }
@@ -79,29 +91,37 @@ class MockEnrollmentsRepository implements EnrollmentsRepository {
     final gymClass = await _getClass(gymId: gymId, classId: classId);
     final athlete = await _usersRepository.getById(gymId: gymId, id: athleteId);
     if (athlete.kind != PersonKind.athlete) {
-      throw const EnrollmentsException('فقط ورزشکاران را می‌توان در کلاس ثبت‌نام کرد.');
+      throw const EnrollmentsException(
+          'فقط ورزشکاران را می‌توان در کلاس ثبت‌نام کرد.');
     }
     if (athlete.user.status != UserStatus.active) {
-      throw const EnrollmentsException('فقط ورزشکاران با حساب فعال امکان ثبت‌نام دارند.');
+      throw const EnrollmentsException(
+          'فقط ورزشکاران با حساب فعال امکان ثبت‌نام دارند.');
     }
 
     final existingIndex = _enrollments.indexWhere((item) =>
-        item.gymId == gymId && item.classId == classId && item.athleteId == athleteId);
-    if (existingIndex >= 0 &&
-        _enrollments[existingIndex].status == EnrollmentStatus.active) {
-      throw const EnrollmentsException('این ورزشکار قبلاً در کلاس ثبت‌نام شده است.');
-    }
-
-    final count = _enrollments.where((item) =>
         item.gymId == gymId &&
         item.classId == classId &&
-        item.status == EnrollmentStatus.active).length;
+        item.athleteId == athleteId);
+    if (existingIndex >= 0 &&
+        _enrollments[existingIndex].status == EnrollmentStatus.active) {
+      throw const EnrollmentsException(
+          'این ورزشکار قبلاً در کلاس ثبت‌نام شده است.');
+    }
+
+    final count = _enrollments
+        .where((item) =>
+            item.gymId == gymId &&
+            item.classId == classId &&
+            item.status == EnrollmentStatus.active)
+        .length;
     if (count >= gymClass.capacity) {
       throw const EnrollmentsException('ظرفیت این کلاس تکمیل شده است.');
     }
 
     if (existingIndex >= 0) {
-      final reactivated = _enrollments[existingIndex].copyWith(status: EnrollmentStatus.active);
+      final reactivated =
+          _enrollments[existingIndex].copyWith(status: EnrollmentStatus.active);
       _enrollments[existingIndex] = reactivated;
       return reactivated;
     }

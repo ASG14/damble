@@ -1,4 +1,3 @@
-
 import '../../../core/domain/user/user.dart';
 
 enum AttendanceStatus {
@@ -9,31 +8,35 @@ enum AttendanceStatus {
   final String label;
 }
 
-final class AttendanceRecord {
-  const AttendanceRecord({
-    required this.id,
-    required this.gymId,
-    required this.classId,
-    required this.enrollmentId,
-    required this.athleteId,
-    required this.sessionDate,
-    required this.status,
-    required this.markedAt,
-    this.source = AttendanceSource.manual,
-  });
+enum AttendanceSource { manual, fingerprint }
 
-  final String id;
-  final String gymId;
-  final String classId;
-  final String enrollmentId;
+final class AttendanceRecord {
+  const AttendanceRecord(
+      {required this.id,
+      required this.gymId,
+      required this.classId,
+      required this.sessionId,
+      required this.athleteId,
+      required this.status,
+      required this.recordedAt,
+      this.source = AttendanceSource.manual});
+  final String id, gymId, classId, sessionId;
   final UserId athleteId;
-  final DateTime sessionDate;
   final AttendanceStatus status;
-  final DateTime markedAt;
+  final DateTime recordedAt;
   final AttendanceSource source;
 }
 
-enum AttendanceSource {
-  manual,
-  fingerprint,
+abstract interface class AttendanceRepository {
+  Future<List<AttendanceRecord>> listSession(
+      {required String gymId,
+      required String classId,
+      required String sessionId});
+  Future<void> setStatus(
+      {required String gymId,
+      required String classId,
+      required String sessionId,
+      required UserId athleteId,
+      required AttendanceStatus status,
+      AttendanceSource source = AttendanceSource.manual});
 }
