@@ -1,0 +1,57 @@
+import 'package:go_router/go_router.dart';
+import '../core/domain/user/user.dart';
+import '../core/navigation/app_shell.dart';
+import '../features/classes/presentation/classes_page.dart';
+import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/settings/presentation/settings_page.dart';
+import '../features/users/domain/models/person_kind.dart';
+import '../features/users/presentation/screens/user_form_screen.dart';
+import '../features/users/presentation/screens/user_profile_screen.dart';
+import '../features/users/presentation/screens/users_list_screen.dart';
+
+final appRouter = GoRouter(
+  initialLocation: '/dashboard',
+  routes: [
+    GoRoute(path: '/', redirect: (_, __) => '/dashboard'),
+    GoRoute(path: '/users', redirect: (_, __) => '/users/staff'),
+    ShellRoute(
+      builder: (context, state, child) =>
+          AppShell(location: state.uri.path, child: child),
+      routes: [
+        GoRoute(path: '/dashboard', builder: (_, __) => const DashboardPage()),
+        GoRoute(
+          path: '/users/staff',
+          builder: (_, __) => const UsersListScreen(kind: PersonKind.staff),
+        ),
+        GoRoute(
+          path: '/users/coaches',
+          builder: (_, __) => const UsersListScreen(kind: PersonKind.coach),
+        ),
+        GoRoute(
+          path: '/users/athletes',
+          builder: (_, __) => const UsersListScreen(kind: PersonKind.athlete),
+        ),
+        GoRoute(
+          path: '/users/new/:kind',
+          builder: (__, state) => UserFormScreen(
+            kind: PersonKind.fromCode(state.pathParameters['kind']!),
+          ),
+        ),
+        GoRoute(
+          path: '/users/profile/:id',
+          builder: (_, state) => UserProfileScreen(
+            id: UserId(state.pathParameters['id']!),
+          ),
+        ),
+        GoRoute(
+          path: '/users/edit/:id',
+          builder: (_, state) => UserFormScreen(
+            editingId: UserId(state.pathParameters['id']!),
+          ),
+        ),
+        GoRoute(path: '/classes', builder: (_, __) => const ClassesPage()),
+        GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
+      ],
+    ),
+  ],
+);
