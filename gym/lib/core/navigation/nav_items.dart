@@ -43,5 +43,10 @@ const navItems = <NavItem>[
       label: 'دوره‌ها و کلاس‌ها',
       icon: CupertinoIcons.calendar,
       path: '/classes'),
+  NavItem(
+    label: 'حضور و غیاب',
+    icon: CupertinoIcons.checkmark_circle,
+    path: '/attendance',
+  ),
   NavItem(label: 'تنظیمات', icon: CupertinoIcons.settings, path: '/settings'),
 ];

@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import '../core/domain/user/user.dart';
 import '../core/navigation/app_shell.dart';
 import '../features/classes/presentation/classes_page.dart';
+import '../features/attendance/presentation/screens/attendance_page.dart';
+import '../features/attendance/presentation/screens/class_attendance_screen.dart';
 import '../features/classes/presentation/screens/class_form_screen.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/enrollments/presentation/screens/class_enrollments_screen.dart';
@@ -61,6 +63,13 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/classes/new',
           builder: (_, __) => const ClassFormScreen(),
+        ),
+        GoRoute(path: '/attendance', builder: (_, __) => const AttendancePage()),
+        GoRoute(
+          path: '/attendance/:classId',
+          builder: (_, state) => ClassAttendanceScreen(
+            classId: state.pathParameters['classId']!,
+          ),
         ),
         GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
       ],

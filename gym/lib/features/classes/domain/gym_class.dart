@@ -15,6 +15,7 @@ final class GymClass {
     required this.capacity,
     required this.enrolled,
     required this.priceToman,
+    this.isActive = true,
   });
 
   final String id;
@@ -30,6 +31,7 @@ final class GymClass {
   final int capacity;
   final int enrolled;
   final int priceToman;
+  final bool isActive;
 }
 
 abstract interface class ClassesRepository {
