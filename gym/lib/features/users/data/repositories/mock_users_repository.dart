@@ -74,17 +74,29 @@ class MockUsersRepository implements UsersRepository {
   final _records = <PersonRecord>[];
   int _seq = 1;
 
-  int _indexOf(UserId id) {
-    final i = _records.indexWhere((r) => r.user.id == id);
-    if (i == -1) throw const UsersException('کاربر مورد نظر یافت نشد.');
+  int _indexOf({required String gymId, required UserId id}) {
+    final i = _records.indexWhere(
+      (record) => record.user.id == id && record.profile.gymId == gymId,
+    );
+    if (i == -1) {
+      throw const UsersException('کاربر مورد نظر در این باشگاه یافت نشد.');
+    }
     return i;
   }
 
-  void _ensurePhoneFree(String phone, {UserId? exceptId}) {
-    final taken =
-        _records.any((r) => r.user.phone == phone && r.user.id != exceptId);
+  void _ensurePhoneFree(
+    String phone, {
+    required String gymId,
+    UserId? exceptId,
+  }) {
+    final taken = _records.any(
+      (record) =>
+          record.profile.gymId == gymId &&
+          record.user.phone == phone &&
+          record.user.id != exceptId,
+    );
     if (taken) {
-      throw const UsersException('این شماره موبایل قبلاً ثبت شده است.');
+      throw const UsersException('این شماره موبایل قبلاً در این باشگاه ثبت شده است.');
     }
   }
 
@@ -99,6 +111,7 @@ class MockUsersRepository implements UsersRepository {
     final q = query.trim();
     final filtered = _records
         .where((r) =>
+            r.profile.gymId == gymId &&
             r.kind == kind &&
             (q.isEmpty ||
                 r.user.fullName.contains(q) ||
@@ -120,21 +133,23 @@ class MockUsersRepository implements UsersRepository {
     required PersonKind kind,
   }) async {
     await Future<void>.delayed(_latency);
-    return _records.where((r) => r.kind == kind).toList();
+    return _records
+        .where((record) => record.profile.gymId == gymId && record.kind == kind)
+        .toList(growable: false);
   }
 
   @override
   Future<PersonRecord> getById(
       {required String gymId, required UserId id}) async {
     await Future<void>.delayed(_latency);
-    return _records[_indexOf(id)];
+    return _records[_indexOf(gymId: gymId, id: id)];
   }
 
   @override
   Future<PersonRecord> create(
       {required String gymId, required PersonDraft draft}) async {
     await Future<void>.delayed(_latency);
-    _ensurePhoneFree(draft.phone);
+    _ensurePhoneFree(draft.phone, gymId: gymId);
     final id = UserId('u${_seq++}');
     final record = PersonRecord(
       user: draft.toUser(id: id, createdAt: DateTime.now()),
@@ -151,8 +166,8 @@ class MockUsersRepository implements UsersRepository {
     required PersonDraft draft,
   }) async {
     await Future<void>.delayed(_latency);
-    final index = _indexOf(id);
-    _ensurePhoneFree(draft.phone, exceptId: id);
+    final index = _indexOf(gymId: gymId, id: id);
+    _ensurePhoneFree(draft.phone, gymId: gymId, exceptId: id);
     final old = _records[index];
     final updated = PersonRecord(
       user: draft.toUser(
@@ -173,11 +188,8 @@ class MockUsersRepository implements UsersRepository {
     required PersonKind kind,
   }) async {
     await Future<void>.delayed(_latency);
-    final index = _indexOf(id);
+    final index = _indexOf(gymId: gymId, id: id);
     final current = _records[index];
-    if (current.profile.gymId != gymId) {
-      throw const UsersException('کاربر مورد نظر در این باشگاه یافت نشد.');
-    }
     if (current.kind == kind) return current;
 
     final user = current.user;
@@ -205,11 +217,8 @@ class MockUsersRepository implements UsersRepository {
     required UserStatus status,
   }) async {
     await Future<void>.delayed(_latency);
-    final index = _indexOf(id);
+    final index = _indexOf(gymId: gymId, id: id);
     final current = _records[index];
-    if (current.profile.gymId != gymId) {
-      throw const UsersException('کاربر مورد نظر در این باشگاه یافت نشد.');
-    }
     final updated = PersonRecord(
       user: current.user.copyWith(status: status),
       profile: current.profile,
@@ -221,10 +230,7 @@ class MockUsersRepository implements UsersRepository {
   @override
   Future<void> delete({required String gymId, required UserId id}) async {
     await Future<void>.delayed(_latency);
-    final index = _indexOf(id);
-    if (_records[index].profile.gymId != gymId) {
-      throw const UsersException('کاربر مورد نظر در این باشگاه یافت نشد.');
-    }
+    final index = _indexOf(gymId: gymId, id: id);
     _records.removeAt(index);
   }
 }

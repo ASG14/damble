@@ -1,10 +1,11 @@
 import '../../../core/domain/user/user.dart';
 import 'class_draft.dart';
 
-/// دوره یا کلاس. هر کلاس به یک مربی و یک باشگاه تعلق دارد.
+/// دوره یا کلاس متعلق به یک باشگاه و یک مربی.
 final class GymClass {
   const GymClass({
     required this.id,
+    required this.gymId,
     required this.title,
     required this.description,
     required this.coachId,
@@ -17,10 +18,12 @@ final class GymClass {
   });
 
   final String id;
+  final String gymId;
   final String title;
   final String description;
   final UserId coachId;
   final String weekday;
+
   /// ساعت محلی با قالب ۲۴ ساعته HH:mm.
   final String startTime;
   final int durationMinutes;
