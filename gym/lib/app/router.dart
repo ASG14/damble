@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../core/domain/user/user.dart';
 import '../core/navigation/app_shell.dart';
 import '../features/classes/presentation/classes_page.dart';
+import '../features/classes/presentation/screens/class_form_screen.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/users/domain/models/person_kind.dart';
@@ -50,6 +51,10 @@ final appRouter = GoRouter(
           ),
         ),
         GoRoute(path: '/classes', builder: (_, __) => const ClassesPage()),
+        GoRoute(
+          path: '/classes/new',
+          builder: (_, __) => const ClassFormScreen(),
+        ),
         GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
       ],
     ),

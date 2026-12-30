@@ -1,19 +1,12 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/domain/user/user.dart';
-import '../../../core/session/session.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/design/app_tokens.dart';
 import '../../../core/utils/format.dart';
 import '../../users/domain/models/person_record.dart';
 import '../../users/presentation/providers/users_providers.dart';
-import '../data/mock_classes_repository.dart';
 import '../domain/gym_class.dart';
-
-final classesRepositoryProvider =
-    Provider<ClassesRepository>((ref) => MockClassesRepository());
-
-final classesProvider = FutureProvider<List<GymClass>>((ref) => ref
-    .watch(classesRepositoryProvider)
-    .listClasses(ref.watch(currentGymIdProvider)));
+import 'providers/classes_providers.dart';
 
 class ClassesPage extends ConsumerWidget {
   const ClassesPage({super.key});
@@ -23,10 +16,10 @@ class ClassesPage extends ConsumerWidget {
     final classes = ref.watch(classesProvider);
     final coaches = ref.watch(coachesProvider);
 
-    String coachName(UserId id) {
+    String coachName(GymClass gymClass) {
       final list = coaches.valueOrNull ?? const <PersonRecord>[];
-      for (final r in list) {
-        if (r.user.id == id) return r.user.fullName;
+      for (final record in list) {
+        if (record.user.id == gymClass.coachId) return record.user.fullName;
       }
       return '—';
     }
@@ -38,51 +31,67 @@ class ClassesPage extends ConsumerWidget {
             largeTitle: const Text('دوره‌ها و کلاس‌ها'),
             trailing: CupertinoButton(
               padding: EdgeInsets.zero,
-              onPressed: () => showCupertinoDialog<void>(
-                context: context,
-                builder: (ctx) => CupertinoAlertDialog(
-                  content:
-                      const Text('فرم افزودن کلاس در نسخه‌ی بعد اضافه می‌شود.'),
-                  actions: [
-                    CupertinoDialogAction(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('باشه'),
-                    ),
-                  ],
-                ),
-              ),
+              onPressed: () => context.push('/classes/new'),
               child: const Icon(CupertinoIcons.add),
             ),
           ),
           ...classes.when(
             loading: () => const <Widget>[
               SliverFillRemaining(
-                  child: Center(child: CupertinoActivityIndicator())),
+                child: Center(child: CupertinoActivityIndicator()),
+              ),
             ],
-            error: (_, __) => const <Widget>[
+            error: (_, __) => <Widget>[
               SliverFillRemaining(
-                  child: Center(child: Text('خطا در بارگذاری اطلاعات'))),
-            ],
-            data: (list) => <Widget>[
-              SliverToBoxAdapter(
-                child: CupertinoListSection.insetGrouped(
-                  children: [
-                    for (final c in list)
-                      CupertinoListTile(
-                        title: Text(c.title),
-                        subtitle: Text(
-                          '${c.description}\n'
-                          'مربی: ${coachName(c.coachId)} · ${c.weekday} ${toPersianDigits(c.startTime)}',
-                        ),
-                        additionalInfo: Text(formatToman(c.priceToman)),
-                        trailing: Text(
-                          '${toPersianDigits('${c.enrolled}')}/${toPersianDigits('${c.capacity}')}',
-                        ),
-                      ),
-                  ],
+                child: Center(
+                  child: CupertinoButton(
+                    onPressed: () => ref.invalidate(classesProvider),
+                    child: const Text('خطا در بارگذاری؛ تلاش مجدد'),
+                  ),
                 ),
               ),
             ],
+            data: (list) {
+              if (list.isEmpty) {
+                return const <Widget>[
+                  SliverFillRemaining(
+                    child: Center(child: Text('هنوز کلاسی ثبت نشده است.')),
+                  ),
+                ];
+              }
+              return <Widget>[
+                SliverToBoxAdapter(
+                  child: CupertinoListSection.insetGrouped(
+                    children: [
+                      for (final gymClass in list)
+                        CupertinoListTile(
+                          title: Text(gymClass.title),
+                          subtitle: Text(
+                            '${gymClass.description}\n'
+                            'مربی: ${coachName(gymClass)} · '
+                            '${gymClass.weekday} ${toPersianDigits(gymClass.startTime)} · '
+                            '${toPersianDigits('${gymClass.durationMinutes}')} دقیقه',
+                          ),
+                          additionalInfo: Text(formatToman(gymClass.priceToman)),
+                          trailing: Text(
+                            '${toPersianDigits('${gymClass.enrolled}')}/'
+                            '${toPersianDigits('${gymClass.capacity}')}',
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ];
+            },
+          ),
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+              child: Text(
+                'عدد کنار هر کلاس، تعداد ثبت‌نام‌شده از ظرفیت کل را نشان می‌دهد.',
+                style: AppText.caption,
+              ),
+            ),
           ),
         ],
       ),

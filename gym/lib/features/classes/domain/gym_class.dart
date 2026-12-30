@@ -1,6 +1,7 @@
 import '../../../core/domain/user/user.dart';
+import 'class_draft.dart';
 
-/// دوره یا کلاس. هر کلاس یک مربی، ظرفیت، قیمت و توضیحات دارد.
+/// دوره یا کلاس. هر کلاس به یک مربی و یک باشگاه تعلق دارد.
 final class GymClass {
   const GymClass({
     required this.id,
@@ -20,6 +21,7 @@ final class GymClass {
   final String description;
   final UserId coachId;
   final String weekday;
+  /// ساعت محلی با قالب ۲۴ ساعته HH:mm.
   final String startTime;
   final int durationMinutes;
   final int capacity;
@@ -29,4 +31,18 @@ final class GymClass {
 
 abstract interface class ClassesRepository {
   Future<List<GymClass>> listClasses(String gymId);
+
+  Future<GymClass> createClass({
+    required String gymId,
+    required GymClassDraft draft,
+  });
+}
+
+final class ClassesException implements Exception {
+  const ClassesException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }
