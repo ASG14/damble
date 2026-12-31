@@ -2,6 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/date/jalali.dart';
+import '../../../../core/widgets/wizard_chrome.dart';
+import '../wizards/user_wizard.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/domain/user/profile.dart';
 import '../../../../core/domain/user/user.dart';
@@ -32,11 +34,16 @@ class UserProfileScreen extends ConsumerWidget {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
         middle: const Text('شناسنامه'),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => context.push('/users/edit/${id.value}'),
-          child: const Text('ویرایش'),
-        ),
+        trailing: detail.valueOrNull == null
+            ? null
+            : CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: () => showWizardSheet<bool>(
+                  context,
+                  builder: (_) => UserWizard(editing: detail.requireValue),
+                ),
+                child: const Text('ویرایش'),
+              ),
       ),
       child: SafeArea(
         child: detail.when(

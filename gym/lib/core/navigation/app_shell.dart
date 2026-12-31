@@ -3,7 +3,39 @@ import 'package:go_router/go_router.dart';
 import '../design/app_tokens.dart';
 import 'app_sidebar.dart';
 
-/// در صفحه‌ی عریض، نوار کناری ثابت است. در موبایل با دکمه باز می‌شود.
+/// وضعیت پوسته‌ی اپ برای صفحات فرزند: عریض بودن صفحه و باز کردن منو.
+class AppShellScope extends InheritedWidget {
+  const AppShellScope({
+    super.key,
+    required this.isWide,
+    required this.openSidebar,
+    required super.child,
+  });
+
+  final bool isWide;
+  final VoidCallback openSidebar;
+
+  static AppShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppShellScope>();
+
+  @override
+  bool updateShouldNotify(AppShellScope oldWidget) =>
+      isWide != oldWidget.isWide;
+}
+
+/// دکمه‌ی منو برای نوار بالای صفحات اصلی در موبایل.
+/// در نمایش عریض (سایدبار ثابت) null برمی‌گرداند تا دکمه‌ای نمایش داده نشود.
+Widget? appMenuLeading(BuildContext context) {
+  final scope = AppShellScope.maybeOf(context);
+  if (scope == null || scope.isWide) return null;
+  return CupertinoButton(
+    padding: EdgeInsets.zero,
+    onPressed: scope.openSidebar,
+    child: const Icon(CupertinoIcons.sidebar_left),
+  );
+}
+
+/// در صفحه‌ی عریض، نوار کناری ثابت است. در موبایل با دکمه‌ی نوار بالای صفحه باز می‌شود.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.location, required this.child});
 
@@ -16,32 +48,24 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= _wideBreakpoint) {
-          return Row(
-            children: [
-              SizedBox(
-                width: 260,
-                child: AppSidebar(location: location, onSelect: context.go),
-              ),
-              ColoredBox(
-                  color: AppColors.of(context).separator,
-                  child: const SizedBox(width: 1)),
-              Expanded(child: child),
-            ],
-          );
-        }
-        return Stack(
+        final wide = constraints.maxWidth >= _wideBreakpoint;
+        final content = AppShellScope(
+          isWide: wide,
+          openSidebar: () => _openSidebar(context),
+          child: child,
+        );
+        if (!wide) return content;
+        return Row(
           children: [
-            child,
-            PositionedDirectional(
-              top: MediaQuery.paddingOf(context).top + AppSpacing.s2,
-              start: AppSpacing.s2,
-              child: CupertinoButton(
-                padding: EdgeInsets.zero,
-                onPressed: () => _openSidebar(context),
-                child: const Icon(CupertinoIcons.sidebar_left),
-              ),
+            SizedBox(
+              width: 260,
+              child: AppSidebar(location: location, onSelect: context.go),
             ),
+            ColoredBox(
+              color: AppColors.of(context).separator,
+              child: const SizedBox(width: 1),
+            ),
+            Expanded(child: content),
           ],
         );
       },
@@ -53,7 +77,7 @@ class AppShell extends StatelessWidget {
       context: context,
       builder: (popupContext) => CupertinoPopupSurface(
         child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.7,
+          height: MediaQuery.sizeOf(popupContext).height * 0.7,
           child: AppSidebar(
             location: location,
             onSelect: (path) {

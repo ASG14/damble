@@ -2,12 +2,14 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/design/app_tokens.dart';
+import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/wizard_chrome.dart';
 import '../../domain/models/person_kind.dart';
 import '../providers/users_feed_controller.dart';
 import '../widgets/feed_states.dart';
 import '../widgets/user_card.dart';
+import '../wizards/user_wizard.dart';
 
 class UsersListScreen extends ConsumerStatefulWidget {
   const UsersListScreen({super.key, required this.kind});
@@ -91,23 +93,31 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
         slivers: [
           CupertinoSliverNavigationBar(
             largeTitle: Text(widget.kind.pluralLabel),
-            trailing: AppAddButton(
-              label: 'افزودن ${widget.kind.label}',
-              onPressed: () => context.push('/users/new/${widget.kind.code}'),
-            ),
+            leading: appMenuLeading(context),
           ),
           CupertinoSliverRefreshControl(onRefresh: notifier.refresh),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s4,
-                AppSpacing.s2,
-                AppSpacing.s4,
-                AppSpacing.s2,
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: CupertinoSearchTextField(
                 placeholder: 'جستجوی نام یا شماره موبایل',
                 onChanged: _onSearch,
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: AppPrimaryButton(
+                label: 'افزودن ${widget.kind.label}',
+                icon: CupertinoIcons.add,
+                onPressed: () async {
+                  final saved = await showWizardSheet<bool>(
+                    context,
+                    builder: (_) => UserWizard(initialKind: widget.kind),
+                  );
+                  if (saved == true) notifier.refresh();
+                },
               ),
             ),
           ),

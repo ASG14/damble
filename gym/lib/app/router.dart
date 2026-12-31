@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 import '../core/domain/user/user.dart';
 import '../core/navigation/app_shell.dart';
 import '../features/classes/presentation/classes_page.dart';
-import '../features/classes/presentation/screens/class_form_screen.dart';
 import '../features/classes/presentation/screens/class_detail_screen.dart';
 import '../features/attendance/presentation/screens/attendance_page.dart';
 import '../features/attendance/presentation/screens/session_attendance_screen.dart';
@@ -10,7 +9,6 @@ import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/enrollments/presentation/screens/class_enrollments_screen.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/users/domain/models/person_kind.dart';
-import '../features/users/presentation/screens/user_form_screen.dart';
 import '../features/users/presentation/screens/user_profile_screen.dart';
 import '../features/users/presentation/screens/users_list_screen.dart';
 
@@ -37,28 +35,12 @@ final appRouter = GoRouter(
           builder: (_, __) => const UsersListScreen(kind: PersonKind.athlete),
         ),
         GoRoute(
-          path: '/users/new/:kind',
-          builder: (__, state) => UserFormScreen(
-            kind: PersonKind.fromCode(state.pathParameters['kind']!),
-          ),
-        ),
-        GoRoute(
           path: '/users/profile/:id',
           builder: (_, state) => UserProfileScreen(
             id: UserId(state.pathParameters['id']!),
           ),
         ),
-        GoRoute(
-          path: '/users/edit/:id',
-          builder: (_, state) => UserFormScreen(
-            editingId: UserId(state.pathParameters['id']!),
-          ),
-        ),
         GoRoute(path: '/classes', builder: (_, __) => const ClassesPage()),
-        GoRoute(
-          path: '/classes/new',
-          builder: (_, __) => const ClassFormScreen(),
-        ),
         GoRoute(
           path: '/classes/:classId/enrollments',
           builder: (_, state) => ClassEnrollmentsScreen(

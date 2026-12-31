@@ -1,15 +1,17 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/design/app_tokens.dart';
-import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';
 import '../../../../core/utils/format.dart';
-import '../../../classes/domain/gym_class.dart';
+import '../../../../core/widgets/app_alerts.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/wizard_chrome.dart';
 import '../../../classes/presentation/providers/classes_providers.dart';
 import '../../../users/domain/models/person_record.dart';
 import '../../../users/presentation/providers/users_providers.dart';
 import '../../domain/enrollment.dart';
 import '../providers/enrollments_providers.dart';
+import '../wizards/enroll_wizard.dart';
 
 class ClassEnrollmentsScreen extends ConsumerWidget {
   const ClassEnrollmentsScreen({super.key, required this.classId});
@@ -20,40 +22,34 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final classes = ref.watch(classesProvider);
     final enrollments = ref.watch(classEnrollmentsProvider(classId));
-    final athletes = ref.watch(athletesProvider);
+    final athletes = ref.watch(athletesProvider).valueOrNull ?? const <PersonRecord>[];
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: const Text('ثبت‌نام ورزشکاران'),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => _showAthletePicker(
-              context, ref, athletes.valueOrNull ?? const []),
-          child: const Icon(CupertinoIcons.person_add),
-        ),
-      ),
+      navigationBar: const CupertinoNavigationBar(middle: Text('ثبت‌نام ورزشکاران')),
       child: SafeArea(
         child: classes.when(
           loading: () => const Center(child: CupertinoActivityIndicator()),
           error: (_, __) => Center(
-            child: Text('خطا در دریافت اطلاعات کلاس.',
-                style: AppText.caption(context)),
+            child: Text('خطا در دریافت اطلاعات کلاس.', style: AppText.caption(context)),
           ),
           data: (items) {
-            GymClass? gymClass;
+            var title = '';
+            var capacity = 0;
+            var found = false;
             for (final item in items) {
-              if (item.id == classId) gymClass = item;
+              if (item.id == classId) {
+                found = true;
+                title = item.title;
+                capacity = item.capacity;
+              }
             }
-            final selectedClass = gymClass;
-            if (selectedClass == null) {
-              return const Center(child: Text('کلاس یافت نشد.'));
-            }
+            if (!found) return const Center(child: Text('کلاس یافت نشد.'));
+
             return enrollments.when(
               loading: () => const Center(child: CupertinoActivityIndicator()),
               error: (_, __) => Center(
                 child: CupertinoButton(
-                  onPressed: () =>
-                      ref.invalidate(classEnrollmentsProvider(classId)),
+                  onPressed: () => ref.invalidate(classEnrollmentsProvider(classId)),
                   child: const Text('تلاش مجدد'),
                 ),
               ),
@@ -61,19 +57,26 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
                 final activeCount = records
                     .where((e) => e.status == EnrollmentStatus.active)
                     .length;
-                final people = {
-                  for (final item
-                      in athletes.valueOrNull ?? const <PersonRecord>[])
-                    item.user.id: item
-                };
+                final people = {for (final p in athletes) p.user.id: p};
                 return ListView(
                   padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: AppPrimaryButton(
+                        label: 'افزودن ورزشکار',
+                        icon: CupertinoIcons.person_add,
+                        onPressed: () => showWizardSheet<bool>(
+                          context,
+                          builder: (_) => EnrollWizard(classId: classId),
+                        ),
+                      ),
+                    ),
                     CupertinoListSection.insetGrouped(
-                      header: Text(selectedClass.title),
+                      header: Text(title),
                       footer: Text(
                         'ظرفیت: ${toPersianDigits('$activeCount')} از '
-                        '${toPersianDigits('${selectedClass.capacity}')} نفر',
+                        '${toPersianDigits('$capacity')} نفر',
                       ),
                       children: records.isEmpty
                           ? [
@@ -85,13 +88,9 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
                               ),
                             ]
                           : [
-                              for (final enrollment in records)
+                              for (final e in records)
                                 _enrollmentTile(
-                                  context,
-                                  ref,
-                                  enrollment,
-                                  people[enrollment.athleteId],
-                                ),
+                                    context, ref, e, people[e.athleteId]),
                             ],
                     ),
                   ],
@@ -125,71 +124,6 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showAthletePicker(
-    BuildContext context,
-    WidgetRef ref,
-    List<PersonRecord> athletes,
-  ) async {
-    final activeAthletes = athletes
-        .where((athlete) => athlete.user.status == UserStatus.active)
-        .toList(growable: false);
-    if (activeAthletes.isEmpty) {
-      await showCupertinoDialog<void>(
-        context: context,
-        builder: (context) => CupertinoAlertDialog(
-          title: const Text('ورزشکاری در دسترس نیست'),
-          content: const Text('ابتدا از بخش ورزشکاران، یک ورزشکار ثبت کنید.'),
-          actions: [
-            CupertinoDialogAction(
-              child: const Text('متوجه شدم'),
-              onPressed: () => Navigator.of(context).pop(),
-            )
-          ],
-        ),
-      );
-      return;
-    }
-    await showCupertinoModalPopup<void>(
-      context: context,
-      builder: (popupContext) => CupertinoActionSheet(
-        title: const Text('انتخاب ورزشکار'),
-        message: const Text('ورزشکار موردنظر را برای ثبت‌نام انتخاب کنید.'),
-        actions: [
-          for (final athlete in activeAthletes)
-            CupertinoActionSheetAction(
-              onPressed: () {
-                Navigator.of(popupContext).pop();
-                _enroll(context, ref, athlete.user.id);
-              },
-              child: Text(athlete.user.fullName),
-            ),
-        ],
-        cancelButton: CupertinoActionSheetAction(
-          onPressed: () => Navigator.of(popupContext).pop(),
-          child: const Text('انصراف'),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _enroll(
-      BuildContext context, WidgetRef ref, UserId athleteId) async {
-    try {
-      await ref.read(enrollmentsRepositoryProvider).enroll(
-            gymId: ref.read(currentGymIdProvider),
-            classId: classId,
-            athleteId: athleteId,
-          );
-      ref.invalidate(classEnrollmentsProvider(classId));
-      ref.invalidate(classEnrollmentCountProvider(classId));
-      if (context.mounted) {
-        await _message(context, 'ورزشکار با موفقیت ثبت‌نام شد.');
-      }
-    } on EnrollmentsException catch (error) {
-      if (context.mounted) await _message(context, error.message);
-    }
-  }
-
   Future<void> _cancel(
       BuildContext context, WidgetRef ref, Enrollment enrollment) async {
     final confirmed = await showCupertinoDialog<bool>(
@@ -219,21 +153,7 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
       ref.invalidate(classEnrollmentsProvider(classId));
       ref.invalidate(classEnrollmentCountProvider(classId));
     } on EnrollmentsException catch (error) {
-      if (context.mounted) await _message(context, error.message);
+      if (context.mounted) await showAppMessage(context, error.message);
     }
   }
-
-  Future<void> _message(BuildContext context, String message) =>
-      showCupertinoDialog<void>(
-        context: context,
-        builder: (ctx) => CupertinoAlertDialog(
-          content: Text(message),
-          actions: [
-            CupertinoDialogAction(
-              child: const Text('باشه'),
-              onPressed: () => Navigator.of(ctx).pop(),
-            )
-          ],
-        ),
-      );
 }

@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import '../../../core/navigation/app_shell.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -8,7 +9,10 @@ class SettingsPage extends StatelessWidget {
     return CupertinoPageScaffold(
       child: CustomScrollView(
         slivers: [
-          const CupertinoSliverNavigationBar(largeTitle: Text('تنظیمات')),
+          CupertinoSliverNavigationBar(
+            largeTitle: const Text('تنظیمات'),
+            leading: appMenuLeading(context),
+          ),
           SliverToBoxAdapter(
             child: CupertinoListSection.insetGrouped(
               children: const [
