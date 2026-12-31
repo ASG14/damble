@@ -22,6 +22,7 @@ class JalaliDateField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return CupertinoFormRow(
       prefix: Text(label),
       child: GestureDetector(
@@ -41,7 +42,7 @@ class JalaliDateField extends StatelessWidget {
           child: Text(
             value == null ? 'انتخاب' : formatJalaliLong(value!),
             style: AppText.body.copyWith(
-              color: value == null ? AppColors.neutral3 : AppColors.neutral4,
+              color: value == null ? c.secondaryLabel : c.label,
             ),
           ),
         ),

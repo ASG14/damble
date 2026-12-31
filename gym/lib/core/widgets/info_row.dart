@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import '../../../../core/design/app_tokens.dart';
+import '../design/app_tokens.dart';
 
-/// یک ردیف برچسب-مقدار برای شناسنامه
+/// یک ردیف برچسب-مقدار در لیست‌های iOS (شناسنامه، جزئیات کلاس و …)
 class InfoRow extends StatelessWidget {
   const InfoRow({super.key, required this.label, required this.value});
 
@@ -11,7 +11,7 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CupertinoListTile(
-      title: Text(label, style: AppText.caption),
+      title: Text(label, style: AppText.caption(context)),
       additionalInfo: Text(value, style: AppText.body),
     );
   }

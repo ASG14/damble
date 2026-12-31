@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/design/app_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../domain/models/person_kind.dart';
 import '../providers/users_feed_controller.dart';
 import '../widgets/feed_states.dart';
@@ -63,22 +64,17 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
       return const <Widget>[SliverFillRemaining(child: FeedEmpty())];
     }
     return <Widget>[
-      SliverList.builder(
-        itemCount: feed.items.length,
-        itemBuilder: (context, i) {
-          final record = feed.items[i];
-          return Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4,
-              vertical: AppSpacing.s1,
-            ),
-            child: UserCard(
-              record: record,
-              onTap: () =>
-                  context.push('/users/profile/${record.user.id.value}'),
-            ),
-          );
-        },
+      SliverToBoxAdapter(
+        child: CupertinoListSection.insetGrouped(
+          children: [
+            for (final record in feed.items)
+              UserCard(
+                record: record,
+                onTap: () =>
+                    context.push('/users/profile/${record.user.id.value}'),
+              ),
+          ],
+        ),
       ),
       SliverToBoxAdapter(child: FeedFooter(isLoadingMore: feed.isLoadingMore)),
     ];
@@ -95,16 +91,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
         slivers: [
           CupertinoSliverNavigationBar(
             largeTitle: Text(widget.kind.pluralLabel),
-            trailing: CupertinoButton(
-              color: AppColors.blue3,
-              borderRadius: BorderRadius.circular(10),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            trailing: AppAddButton(
+              label: 'افزودن ${widget.kind.label}',
               onPressed: () => context.push('/users/new/${widget.kind.code}'),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(CupertinoIcons.add, size: 16),
-                const SizedBox(width: 5),
-                Text('افزودن ${widget.kind.label}')
-              ]),
             ),
           ),
           CupertinoSliverRefreshControl(onRefresh: notifier.refresh),

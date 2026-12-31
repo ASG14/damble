@@ -69,24 +69,30 @@ class MockClassesRepository implements ClassesRepository {
   @override
   Future<GymClass> createClass(
       {required String gymId, required GymClassDraft draft}) async {
-    if (draft.title.trim().length < 2)
+    if (draft.title.trim().length < 2) {
       throw const ClassesException('عنوان کلاس باید حداقل دو حرف باشد.');
-    if (draft.coachIds.isEmpty)
+    }
+    if (draft.coachIds.isEmpty) {
       throw const ClassesException('حداقل یک مربی انتخاب کنید.');
-    if (draft.sessions.isEmpty)
+    }
+    if (draft.sessions.isEmpty) {
       throw const ClassesException('حداقل یک جلسه برای کلاس تعریف کنید.');
-    if (draft.capacity < 1 || draft.priceToman < 0)
+    }
+    if (draft.capacity < 1 || draft.priceToman < 0) {
       throw const ClassesException('ظرفیت یا شهریه معتبر نیست.');
+    }
     final ordered = [...draft.sessions]
       ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     for (var i = 0; i < ordered.length; i++) {
       final s = ordered[i];
-      if (!s.endsAt.isAfter(s.startsAt))
+      if (!s.endsAt.isAfter(s.startsAt)) {
         throw const ClassesException(
             'ساعت پایان هر جلسه باید بعد از ساعت شروع باشد.');
-      if (i > 0 && s.startsAt.isBefore(ordered[i - 1].endsAt))
+      }
+      if (i > 0 && s.startsAt.isBefore(ordered[i - 1].endsAt)) {
         throw const ClassesException(
             'زمان جلسات یک کلاس نباید با هم تداخل داشته باشد.');
+      }
     }
     final id = 'c${_classSeq++}';
     final sessions = ordered

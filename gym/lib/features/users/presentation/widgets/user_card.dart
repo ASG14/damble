@@ -17,7 +17,7 @@ String personSummary(PersonRecord r) => switch (r.profile) {
       _ => '',
     };
 
-/// کارت یک کاربر در فید
+/// یک ردیف کاربر در فید. داخل CupertinoListSection قرار می‌گیرد تا با بقیه‌ی لیست‌ها یکسان باشد.
 class UserCard extends StatelessWidget {
   const UserCard({super.key, required this.record, required this.onTap});
 
@@ -27,51 +27,34 @@ class UserCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final u = record.user;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return CupertinoListTile(
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
       },
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.s3),
-        decoration: BoxDecoration(
-          color: AppColors.neutral1,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            UserAvatar(name: u.fullName, url: u.avatarUrl),
-            const SizedBox(width: AppSpacing.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(u.fullName,
-                      style: AppText.heading.copyWith(fontSize: 16)),
-                  const SizedBox(height: 2),
-                  Text(
-                    personSummary(record),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption,
-                  ),
-                  const SizedBox(height: AppSpacing.s1),
-                  Row(
-                    children: [
-                      StatusBadge(status: u.status),
-                      const SizedBox(width: AppSpacing.s2),
-                      Text(toPersianDigits(u.phone), style: AppText.caption),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const Icon(CupertinoIcons.chevron_left,
-                size: 16, color: AppColors.neutral3),
-          ],
-        ),
+      leading: UserAvatar(name: u.fullName, url: u.avatarUrl, size: 40),
+      title: Text(u.fullName),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            personSummary(record),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.caption(context),
+          ),
+          const SizedBox(height: AppSpacing.s1),
+          Row(
+            children: [
+              StatusBadge(status: u.status),
+              const SizedBox(width: AppSpacing.s2),
+              Text(toPersianDigits(u.phone), style: AppText.caption(context)),
+            ],
+          ),
+        ],
       ),
+      trailing: const CupertinoListTileChevron(),
     );
   }
 }

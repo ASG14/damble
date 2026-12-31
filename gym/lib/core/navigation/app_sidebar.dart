@@ -21,7 +21,7 @@ class _AppSidebarState extends State<AppSidebar> {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.neutral1,
+      color: AppColors.of(context).surface,
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.s3),
@@ -89,6 +89,7 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -97,26 +98,26 @@ class _NavTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.s3, vertical: AppSpacing.s2 + 4),
         decoration: BoxDecoration(
-          color: selected ? AppColors.blue1 : null,
-          borderRadius: BorderRadius.circular(10),
+          color: selected ? c.accentSoft : null,
+          borderRadius: BorderRadius.circular(AppRadius.control),
         ),
         child: Row(
           children: [
             Icon(icon,
                 size: 20,
-                color: selected ? AppColors.blue3 : AppColors.neutral3),
+                color: selected ? c.accent : c.secondaryLabel),
             const SizedBox(width: AppSpacing.s3),
             Expanded(
               child: Text(
                 label,
                 style: AppText.body.copyWith(
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  color: selected ? AppColors.blue4 : AppColors.neutral4,
+                  color: selected ? c.accent : c.label,
                 ),
               ),
             ),
             if (trailing != null)
-              Icon(trailing, size: 14, color: AppColors.neutral3),
+              Icon(trailing, size: 14, color: c.secondaryLabel),
           ],
         ),
       ),

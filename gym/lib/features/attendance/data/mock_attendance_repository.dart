@@ -34,9 +34,10 @@ class MockAttendanceRepository implements AttendanceRepository {
         status: status,
         recordedAt: DateTime.now(),
         source: source);
-    if (i < 0)
+    if (i < 0) {
       _records.add(item);
-    else
+    } else {
       _records[i] = item;
+    }
   }
 }

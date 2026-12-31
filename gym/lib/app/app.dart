@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
-import '../core/design/app_tokens.dart';
 import 'router.dart';
 
 class GymApp extends StatelessWidget {
@@ -18,9 +17,10 @@ class GymApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // رنگ‌ها با تم دستگاه (روشن/تاریک) عوض می‌شوند؛ جزئیات در AppColors.
       theme: const CupertinoThemeData(
-        primaryColor: AppColors.blue3,
-        scaffoldBackgroundColor: AppColors.neutral2,
+        primaryColor: CupertinoColors.systemBlue,
+        scaffoldBackgroundColor: CupertinoColors.systemGroupedBackground,
       ),
       routerConfig: appRouter,
     );

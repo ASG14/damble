@@ -7,6 +7,7 @@ import '../../../../core/design/app_tokens.dart';
 import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/jalali_date_field.dart';
 import '../../../users/domain/models/person_record.dart';
 import '../../../users/presentation/providers/users_providers.dart';
@@ -116,23 +117,10 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
               for (var i = 0; i < _sessions.length; i++) _sessionTile(i),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.s2),
-                child: CupertinoButton(
-                  color: AppColors.blue3,
-                  borderRadius: BorderRadius.circular(10),
-                  onPressed: _saving ? null : _addSession,
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        CupertinoIcons.add,
-                        color: AppColors.neutral1,
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'افزودن جلسه',
-                        style: TextStyle(color: AppColors.neutral1),
-                      ),
-                    ],
+                child: Center(
+                  child: AppAddButton(
+                    label: 'افزودن جلسه',
+                    onPressed: _saving ? null : _addSession,
                   ),
                 ),
               ),
@@ -181,6 +169,7 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
       );
     }
 
+    final c = AppColors.of(context);
     return Wrap(
       spacing: 6,
       runSpacing: 4,
@@ -191,9 +180,8 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
               horizontal: 9,
               vertical: 5,
             ),
-            color: _coachIds.contains(person.user.id)
-                ? AppColors.blue1
-                : AppColors.neutral2,
+            color: _coachIds.contains(person.user.id) ? c.accent : c.fill,
+            borderRadius: BorderRadius.circular(AppRadius.chip),
             onPressed: () {
               setState(() {
                 if (_coachIds.contains(person.user.id)) {
@@ -206,8 +194,9 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
             child: Text(
               '${_coachIds.contains(person.user.id) ? '✓ ' : ''}'
               '${person.user.fullName}',
-              style: AppText.caption.copyWith(
-                color: AppColors.neutral4,
+              style: AppText.body.copyWith(
+                fontSize: 14,
+                color: _coachIds.contains(person.user.id) ? c.onAccent : c.label,
               ),
             ),
           ),
@@ -240,9 +229,9 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
                       _sessions.removeAt(index);
                     });
                   },
-                  child: const Icon(
+                  child: Icon(
                     CupertinoIcons.trash,
-                    color: AppColors.error,
+                    color: AppColors.of(context).danger,
                   ),
                 ),
             ],
@@ -286,7 +275,7 @@ class _ClassFormScreenState extends ConsumerState<ClassFormScreen> {
           ),
           Container(
             height: 1,
-            color: AppColors.separator,
+            color: AppColors.of(context).separator,
           ),
         ],
       ),

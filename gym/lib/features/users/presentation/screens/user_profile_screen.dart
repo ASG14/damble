@@ -7,6 +7,7 @@ import '../../../../core/domain/user/profile.dart';
 import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/info_row.dart';
 import '../../domain/models/athlete_profile.dart';
 import '../../domain/models/coach_profile.dart';
 import '../../domain/models/person_kind.dart';
@@ -15,7 +16,6 @@ import '../../domain/models/staff_profile.dart';
 import '../../domain/repositories/users_repository.dart';
 import '../providers/users_feed_controller.dart';
 import '../providers/users_providers.dart';
-import '../widgets/info_row.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/user_avatar.dart';
 
@@ -38,14 +38,17 @@ class UserProfileScreen extends ConsumerWidget {
           child: const Text('ویرایش'),
         ),
       ),
-      child: detail.when(
-        loading: () => const Center(child: CupertinoActivityIndicator()),
-        error: (e, _) => Center(
-          child: Text(
-            e is UsersException ? e.message : 'خطا در بارگذاری اطلاعات',
+      child: SafeArea(
+        child: detail.when(
+          loading: () => const Center(child: CupertinoActivityIndicator()),
+          error: (e, _) => Center(
+            child: Text(
+              e is UsersException ? e.message : 'خطا در بارگذاری اطلاعات',
+              style: AppText.caption(context),
+            ),
           ),
+          data: (record) => _ProfileBody(record: record),
         ),
-        data: (record) => _ProfileBody(record: record),
       ),
     );
   }
@@ -201,7 +204,7 @@ class _ProfileBody extends ConsumerWidget {
               const SizedBox(height: AppSpacing.s2),
               StatusBadge(status: u.status),
               const SizedBox(height: AppSpacing.s1),
-              Text(record.kind.label, style: AppText.caption),
+              Text(record.kind.label, style: AppText.caption(context)),
             ],
           ),
         ),
@@ -237,19 +240,22 @@ class _ProfileBody extends ConsumerWidget {
         CupertinoListSection.insetGrouped(
           header: const Text('مدیریت حساب'),
           children: [
-            _ManagementAction(
+            _action(
+              context,
               icon: CupertinoIcons.person_crop_circle_badge_checkmark,
               title: 'تغییر نقش در باشگاه',
               subtitle: 'تبدیل به کارمند، مربی یا ورزشکار',
               onTap: () => _changeKind(context, ref),
             ),
-            _ManagementAction(
+            _action(
+              context,
               icon: CupertinoIcons.switch_camera,
               title: 'تغییر وضعیت حساب',
               subtitle: 'فعال، دعوت‌شده یا مسدود',
               onTap: () => _changeStatus(context, ref),
             ),
-            _ManagementAction(
+            _action(
+              context,
               icon: CupertinoIcons.trash,
               title: 'حذف کاربر',
               subtitle: 'حذف دائمی کاربر از باشگاه',
@@ -259,6 +265,28 @@ class _ProfileBody extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _action(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    bool destructive = false,
+  }) {
+    final c = AppColors.of(context);
+    final color = destructive ? c.danger : c.accent;
+    return CupertinoListTile(
+      onTap: onTap,
+      leading: Icon(icon, color: color, size: 22),
+      title: Text(
+        title,
+        style: destructive ? TextStyle(color: c.danger) : null,
+      ),
+      subtitle: Text(subtitle, style: AppText.caption(context)),
+      trailing: const CupertinoListTileChevron(),
     );
   }
 
@@ -289,58 +317,4 @@ class _ProfileBody extends ConsumerWidget {
           ],
         _ => const <Widget>[],
       };
-}
-
-class _ManagementAction extends StatelessWidget {
-  const _ManagementAction({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.destructive = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = destructive ? AppColors.error : AppColors.blue3;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s4,
-          vertical: AppSpacing.s3,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: color, size: 21),
-            const SizedBox(width: AppSpacing.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppText.body.copyWith(color: color),
-                  ),
-                  Text(subtitle, style: AppText.caption),
-                ],
-              ),
-            ),
-            const Icon(
-              CupertinoIcons.chevron_left,
-              size: 15,
-              color: AppColors.neutral3,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

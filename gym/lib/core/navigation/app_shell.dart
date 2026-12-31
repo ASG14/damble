@@ -23,8 +23,9 @@ class AppShell extends StatelessWidget {
                 width: 260,
                 child: AppSidebar(location: location, onSelect: context.go),
               ),
-              const ColoredBox(
-                  color: AppColors.separator, child: SizedBox(width: 1)),
+              ColoredBox(
+                  color: AppColors.of(context).separator,
+                  child: const SizedBox(width: 1)),
               Expanded(child: child),
             ],
           );
@@ -52,7 +53,7 @@ class AppShell extends StatelessWidget {
       context: context,
       builder: (popupContext) => CupertinoPopupSurface(
         child: SizedBox(
-          height: 560,
+          height: MediaQuery.sizeOf(context).height * 0.7,
           child: AppSidebar(
             location: location,
             onSelect: (path) {

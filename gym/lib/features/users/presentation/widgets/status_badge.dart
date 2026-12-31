@@ -7,24 +7,24 @@ class StatusBadge extends StatelessWidget {
 
   final UserStatus status;
 
-  Color get _color => switch (status) {
-        UserStatus.active => AppColors.success,
-        UserStatus.invited => AppColors.warning,
-        UserStatus.suspended => AppColors.error,
-      };
-
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final color = switch (status) {
+      UserStatus.active => c.success,
+      UserStatus.invited => c.warning,
+      UserStatus.suspended => c.danger,
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: _color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Text(
         status.label,
-        style: AppText.caption
-            .copyWith(color: _color, fontWeight: FontWeight.w600),
+        style: AppText.caption(context)
+            .copyWith(color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -7,17 +7,23 @@ class FeedEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(CupertinoIcons.person_2,
-              size: 48, color: AppColors.neutral3),
-          const SizedBox(height: AppSpacing.s3),
-          Text('موردی یافت نشد', style: AppText.heading),
-          const SizedBox(height: AppSpacing.s1),
-          Text('با دکمه‌ی + بالای صفحه می‌توانید کاربر جدید اضافه کنید.',
-              style: AppText.caption, textAlign: TextAlign.center),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(CupertinoIcons.person_2,
+                size: 48, color: AppColors.of(context).tertiaryLabel),
+            const SizedBox(height: AppSpacing.s3),
+            const Text('موردی یافت نشد', style: AppText.heading),
+            const SizedBox(height: AppSpacing.s1),
+            Text(
+              'با دکمه‌ی افزودن بالای صفحه می‌توانید کاربر جدید اضافه کنید.',
+              style: AppText.caption(context),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -34,7 +40,7 @@ class FeedError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('خطا در بارگذاری اطلاعات', style: AppText.heading),
+          const Text('خطا در بارگذاری اطلاعات', style: AppText.heading),
           CupertinoButton(onPressed: onRetry, child: const Text('تلاش مجدد')),
         ],
       ),

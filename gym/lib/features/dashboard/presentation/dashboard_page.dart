@@ -7,6 +7,7 @@ class DashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final stats = [
       ('اعضای فعال', toPersianDigits('128'), CupertinoIcons.person_2_fill),
       ('کلاس‌های امروز', toPersianDigits('6'), CupertinoIcons.calendar),
@@ -28,22 +29,26 @@ class DashboardPage extends StatelessWidget {
               crossAxisCount: 2,
               mainAxisSpacing: AppSpacing.s3,
               crossAxisSpacing: AppSpacing.s3,
-              childAspectRatio: 2,
+              childAspectRatio: 1.45,
               children: [
                 for (final (label, value, icon) in stats)
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.s4),
                     decoration: BoxDecoration(
-                      color: AppColors.neutral1,
-                      borderRadius: BorderRadius.circular(14),
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Icon(icon, color: AppColors.blue3),
-                        Text(value, style: AppText.heading),
-                        Text(label, style: AppText.caption),
+                        Icon(icon, color: c.accent, size: 24),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(value, style: AppText.heading),
+                        ),
+                        Text(label, style: AppText.caption(context)),
                       ],
                     ),
                   ),

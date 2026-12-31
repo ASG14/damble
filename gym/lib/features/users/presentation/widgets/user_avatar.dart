@@ -10,17 +10,18 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final trimmed = name.trim();
     final initial = trimmed.isEmpty ? '؟' : trimmed.substring(0, 1);
     final fallback = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      color: AppColors.blue1,
+      color: c.accentSoft,
       child: Text(
         initial,
         style: AppText.heading
-            .copyWith(color: AppColors.blue4, fontSize: size * 0.4),
+            .copyWith(color: c.accent, fontSize: size * 0.4),
       ),
     );
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';
+import '../../../../core/utils/format.dart';
 import '../../../classes/domain/gym_class.dart';
 import '../../../classes/presentation/providers/classes_providers.dart';
 import '../../../users/domain/models/person_record.dart';
@@ -34,99 +35,93 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
       child: SafeArea(
         child: classes.when(
           loading: () => const Center(child: CupertinoActivityIndicator()),
-          error: (_, __) =>
-              const Center(child: Text('خطا در دریافت اطلاعات کلاس.')),
+          error: (_, __) => Center(
+            child: Text('خطا در دریافت اطلاعات کلاس.',
+                style: AppText.caption(context)),
+          ),
           data: (items) {
             GymClass? gymClass;
             for (final item in items) {
               if (item.id == classId) gymClass = item;
             }
             final selectedClass = gymClass;
-            if (selectedClass == null)
+            if (selectedClass == null) {
               return const Center(child: Text('کلاس یافت نشد.'));
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                    child: enrollments.when(
-                      loading: () => const CupertinoActivityIndicator(),
-                      error: (_, __) => const Text('خطا در دریافت ثبت‌نام‌ها.'),
-                      data: (records) {
-                        final active = records
-                            .where((e) => e.status == EnrollmentStatus.active)
-                            .length;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(selectedClass.title, style: AppText.title),
-                            const SizedBox(height: 8),
-                            Text(
-                                'ظرفیت: $active از ${selectedClass.capacity} نفر'),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
+            }
+            return enrollments.when(
+              loading: () => const Center(child: CupertinoActivityIndicator()),
+              error: (_, __) => Center(
+                child: CupertinoButton(
+                  onPressed: () =>
+                      ref.invalidate(classEnrollmentsProvider(classId)),
+                  child: const Text('تلاش مجدد'),
                 ),
-                enrollments.when(
-                  loading: () => const SliverFillRemaining(
-                    child: Center(child: CupertinoActivityIndicator()),
-                  ),
-                  error: (_, __) => SliverFillRemaining(
-                    child: Center(
-                      child: CupertinoButton(
-                        onPressed: () =>
-                            ref.invalidate(classEnrollmentsProvider(classId)),
-                        child: const Text('تلاش مجدد'),
+              ),
+              data: (records) {
+                final activeCount = records
+                    .where((e) => e.status == EnrollmentStatus.active)
+                    .length;
+                final people = {
+                  for (final item
+                      in athletes.valueOrNull ?? const <PersonRecord>[])
+                    item.user.id: item
+                };
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                  children: [
+                    CupertinoListSection.insetGrouped(
+                      header: Text(selectedClass.title),
+                      footer: Text(
+                        'ظرفیت: ${toPersianDigits('$activeCount')} از '
+                        '${toPersianDigits('${selectedClass.capacity}')} نفر',
                       ),
+                      children: records.isEmpty
+                          ? [
+                              CupertinoListTile(
+                                title: Text(
+                                  'هنوز ورزشکاری ثبت‌نام نشده است.',
+                                  style: AppText.caption(context),
+                                ),
+                              ),
+                            ]
+                          : [
+                              for (final enrollment in records)
+                                _enrollmentTile(
+                                  context,
+                                  ref,
+                                  enrollment,
+                                  people[enrollment.athleteId],
+                                ),
+                            ],
                     ),
-                  ),
-                  data: (records) {
-                    if (records.isEmpty) {
-                      return const SliverFillRemaining(
-                        child: Center(
-                            child: Text('هنوز ورزشکاری ثبت‌نام نشده است.')),
-                      );
-                    }
-                    final people = {
-                      for (final item
-                          in athletes.valueOrNull ?? const <PersonRecord>[])
-                        item.user.id: item
-                    };
-                    return SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final enrollment = records[index];
-                          final athlete = people[enrollment.athleteId];
-                          return CupertinoListTile(
-                            title: Text(
-                                athlete?.user.fullName ?? 'ورزشکار حذف‌شده'),
-                            subtitle: Text(enrollment.status.label),
-                            additionalInfo: Text(enrollment.athleteId.value),
-                            trailing: enrollment.status ==
-                                    EnrollmentStatus.active
-                                ? CupertinoButton(
-                                    padding: EdgeInsets.zero,
-                                    onPressed: () =>
-                                        _cancel(context, ref, enrollment),
-                                    child: const Icon(
-                                        CupertinoIcons.xmark_circle,
-                                        color: AppColors.error),
-                                  )
-                                : const Icon(CupertinoIcons.check_mark_circled),
-                          );
-                        },
-                        childCount: records.length,
-                      ),
-                    );
-                  },
-                ),
-              ],
+                  ],
+                );
+              },
             );
           },
         ),
       ),
+    );
+  }
+
+  Widget _enrollmentTile(
+    BuildContext context,
+    WidgetRef ref,
+    Enrollment enrollment,
+    PersonRecord? athlete,
+  ) {
+    final c = AppColors.of(context);
+    final isActive = enrollment.status == EnrollmentStatus.active;
+    return CupertinoListTile(
+      title: Text(athlete?.user.fullName ?? 'ورزشکار حذف‌شده'),
+      subtitle: Text(enrollment.status.label, style: AppText.caption(context)),
+      trailing: isActive
+          ? CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: () => _cancel(context, ref, enrollment),
+              child: Icon(CupertinoIcons.xmark_circle, color: c.danger),
+            )
+          : Icon(CupertinoIcons.check_mark_circled, color: c.success),
     );
   }
 
@@ -188,34 +183,10 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
       ref.invalidate(classEnrollmentsProvider(classId));
       ref.invalidate(classEnrollmentCountProvider(classId));
       if (context.mounted) {
-        await showCupertinoDialog<void>(
-          context: context,
-          builder: (context) => CupertinoAlertDialog(
-            content: const Text('ورزشکار با موفقیت ثبت‌نام شد.'),
-            actions: [
-              CupertinoDialogAction(
-                child: const Text('باشه'),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            ],
-          ),
-        );
+        await _message(context, 'ورزشکار با موفقیت ثبت‌نام شد.');
       }
     } on EnrollmentsException catch (error) {
-      if (context.mounted) {
-        await showCupertinoDialog<void>(
-          context: context,
-          builder: (context) => CupertinoAlertDialog(
-            content: Text(error.message),
-            actions: [
-              CupertinoDialogAction(
-                child: const Text('باشه'),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            ],
-          ),
-        );
-      }
+      if (context.mounted) await _message(context, error.message);
     }
   }
 
@@ -248,20 +219,21 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
       ref.invalidate(classEnrollmentsProvider(classId));
       ref.invalidate(classEnrollmentCountProvider(classId));
     } on EnrollmentsException catch (error) {
-      if (context.mounted) {
-        await showCupertinoDialog<void>(
-          context: context,
-          builder: (context) => CupertinoAlertDialog(
-            content: Text(error.message),
-            actions: [
-              CupertinoDialogAction(
-                child: const Text('باشه'),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            ],
-          ),
-        );
-      }
+      if (context.mounted) await _message(context, error.message);
     }
   }
+
+  Future<void> _message(BuildContext context, String message) =>
+      showCupertinoDialog<void>(
+        context: context,
+        builder: (ctx) => CupertinoAlertDialog(
+          content: Text(message),
+          actions: [
+            CupertinoDialogAction(
+              child: const Text('باشه'),
+              onPressed: () => Navigator.of(ctx).pop(),
+            )
+          ],
+        ),
+      );
 }
