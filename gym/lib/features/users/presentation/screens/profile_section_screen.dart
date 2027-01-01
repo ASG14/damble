@@ -61,7 +61,7 @@ class ProfileSectionScreen extends ConsumerWidget {
             child: Text('خطا در دریافت اطلاعات', style: AppText.caption(context)),
           ),
           data: (record) => ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+            padding: EdgeInsets.only(top: navBarInset(context), bottom: AppSpacing.s8),
             children: switch (section) {
               ProfileSection.general => _general(record.user),
               ProfileSection.athlete => _athlete(context, record),

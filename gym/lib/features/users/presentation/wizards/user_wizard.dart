@@ -11,7 +11,6 @@ import '../../../../core/widgets/wizard_chrome.dart';
 import '../../domain/models/athlete_info.dart';
 import '../../domain/models/athlete_profile.dart';
 import '../../domain/models/coach_profile.dart';
-import '../../domain/models/job_info.dart';
 import '../../domain/models/person_draft.dart';
 import '../../domain/models/person_kind.dart';
 import '../../domain/models/person_record.dart';
@@ -20,6 +19,7 @@ import '../../domain/repositories/users_repository.dart';
 import '../../domain/validators/user_validators.dart';
 import '../providers/users_feed_controller.dart';
 import '../providers/users_providers.dart';
+import '../widgets/job_title_section.dart';
 
 enum _UserStep { kind, identity, athlete, job, review }
 
@@ -406,19 +406,19 @@ class _UserWizardState extends ConsumerState<UserWizard> {
   Widget _jobStep() => Column(
         children: [
           if (_kind == PersonKind.staff)
-            CupertinoFormSection.insetGrouped(
-              header: const Text('عنوان شغلی'),
-              footer: const Text('عنوان‌های شغلی را مدیر باشگاه تعریف می‌کند.'),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.s3),
-                  child: _chips(
-                    kJobTitles,
-                    (o) => _jobTitle == o,
-                    (o) => setState(() => _jobTitle = o),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s2),
+              child: CupertinoFormSection.insetGrouped(
+                header: const Text('عنوان شغلی'),
+                footer: const Text('عنوان را از فهرست انتخاب کنید یا با دکمه‌ی (+) عنوان جدید بسازید.'),
+                children: [
+                  JobTitleSection(
+                    selected: _jobTitle.isEmpty ? null : _jobTitle,
+                    onSelected: (v) => setState(() => _jobTitle = v ?? ''),
+                    header: '',
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           CupertinoFormSection.insetGrouped(
             header: Text(_titleOf(_UserStep.job)),

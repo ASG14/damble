@@ -220,7 +220,7 @@ class _ProfileBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final u = record.user;
     return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+      padding: EdgeInsets.only(top: navBarInset(context), bottom: AppSpacing.s8),
       children: [
         Padding(
           padding: const EdgeInsets.all(AppSpacing.s6),

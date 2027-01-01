@@ -8,8 +8,11 @@ import '../../../../core/navigation/app_top_bar.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/wizard_chrome.dart';
 import '../../domain/models/person_kind.dart';
+import '../../domain/models/person_record.dart';
+import '../../domain/models/staff_profile.dart';
 import '../providers/users_feed_controller.dart';
 import '../widgets/feed_states.dart';
+import '../widgets/job_title_section.dart';
 import '../widgets/user_card.dart';
 import '../wizards/user_wizard.dart';
 
@@ -28,6 +31,9 @@ const _tabs = [PersonKind.athlete, PersonKind.coach, PersonKind.staff];
 class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   final _scroll = ScrollController();
   Timer? _debounce;
+
+  /// فیلتر عنوان شغلی (فقط برای نیروهای خدماتی)
+  String? _jobFilter;
 
   @override
   void initState() {
@@ -58,8 +64,17 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
 
   void _open(String id) => context.push('/users/profile/$id');
 
-  List<Widget> _feedSlivers(
-      UsersFeedState feed, UsersFeedController notifier) {
+  /// نیروهای بارگذاری‌شده بر اساس فیلتر عنوان شغلی
+  List<PersonRecord> _visible(List<PersonRecord> all) {
+    final filter = _jobFilter;
+    if (widget.kind != PersonKind.staff || filter == null) return all;
+    return all
+        .where((r) => r.profile is StaffProfile &&
+            (r.profile as StaffProfile).jobTitle == filter)
+        .toList();
+  }
+
+  List<Widget> _feedSlivers(UsersFeedState feed, UsersFeedController notifier) {
     if (feed.isLoading && feed.items.isEmpty) {
       return const <Widget>[
         SliverFillRemaining(child: Center(child: CupertinoActivityIndicator())),
@@ -73,6 +88,23 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     if (feed.items.isEmpty) {
       return const <Widget>[SliverFillRemaining(child: FeedEmpty())];
     }
+    final items = _visible(feed.items);
+    if (items.isEmpty) {
+      return <Widget>[
+        SliverFillRemaining(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.s6),
+              child: Text(
+                'در فهرست بارگذاری‌شده، نیرویی با این عنوان شغلی نیست.',
+                style: AppText.caption(context),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
 
     final wide = AppShellScope.maybeOf(context)?.isWide ?? false;
     final list = wide
@@ -85,11 +117,8 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
               crossAxisSpacing: AppSpacing.s2,
               childAspectRatio: 3.2,
               children: [
-                for (final r in feed.items)
-                  UserGridCard(
-                    record: r,
-                    onTap: () => _open(r.user.id.value),
-                  ),
+                for (final r in items)
+                  UserGridCard(record: r, onTap: () => _open(r.user.id.value)),
               ],
             ),
           )
@@ -97,7 +126,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
         : SliverToBoxAdapter(
             child: CupertinoListSection.insetGrouped(
               children: [
-                for (final r in feed.items)
+                for (final r in items)
                   UserCard(record: r, onTap: () => _open(r.user.id.value)),
               ],
             ),
@@ -139,6 +168,15 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
               ),
             ),
           ),
+          // سکشن عناوین شغلی فقط در تب نیروهای خدماتی، بالای فهرست
+          if (widget.kind == PersonKind.staff)
+            SliverToBoxAdapter(
+              child: JobTitleSection(
+                selected: _jobFilter,
+                allowAll: true,
+                onSelected: (v) => setState(() => _jobFilter = v),
+              ),
+            ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),

@@ -1,13 +1,16 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/theme/theme_provider.dart';
 import 'router.dart';
 
-class GymApp extends StatelessWidget {
+class GymApp extends ConsumerWidget {
   const GymApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final choice = ref.watch(appThemeProvider);
     return CupertinoApp.router(
       title: 'مدیریت باشگاه',
       debugShowCheckedModeBanner: false,
@@ -17,8 +20,9 @@ class GymApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      // رنگ‌ها با تم دستگاه (روشن/تاریک) عوض می‌شوند؛ جزئیات در AppColors.
-      theme: const CupertinoThemeData(
+      // brightness null: تم دستگاه. مقدار مشخص: تم انتخاب‌شده در تنظیمات.
+      theme: CupertinoThemeData(
+        brightness: choice.brightness,
         primaryColor: CupertinoColors.systemBlue,
         scaffoldBackgroundColor: CupertinoColors.systemGroupedBackground,
       ),

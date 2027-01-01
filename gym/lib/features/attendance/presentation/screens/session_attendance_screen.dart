@@ -92,7 +92,7 @@ class _SessionAttendanceScreenState
             final canSubmit = !locked && active.isNotEmpty && done == active.length;
 
             return ListView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+              padding: EdgeInsets.only(top: navBarInset(context), bottom: AppSpacing.s8),
               children: [
                 CupertinoListSection.insetGrouped(
                   header: Text(gymClass.title),

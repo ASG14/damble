@@ -54,7 +54,7 @@ class ClassDetailScreen extends ConsumerWidget {
               ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
 
             return ListView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+              padding: EdgeInsets.only(top: navBarInset(context), bottom: AppSpacing.s8),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
