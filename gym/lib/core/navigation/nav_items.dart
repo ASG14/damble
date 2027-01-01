@@ -20,5 +20,9 @@ const navItems = <NavItem>[
       path: '/dashboard'),
   NavItem(label: 'کاربران', icon: CupertinoIcons.person_2, path: '/users'),
   NavItem(label: 'کلاس‌ها', icon: CupertinoIcons.calendar, path: '/classes'),
+  NavItem(
+      label: 'حسابداری',
+      icon: CupertinoIcons.money_dollar_circle,
+      path: '/accounting'),
   NavItem(label: 'تنظیمات', icon: CupertinoIcons.settings, path: '/settings'),
 ];
