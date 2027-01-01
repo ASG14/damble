@@ -1,5 +1,5 @@
 enum PersonKind {
-  staff('staff', 'کارکنان باشگاه', 'کارکن', '/users/staff'),
+  staff('staff', 'نیروهای خدماتی', 'نیروی خدماتی', '/users/staff'),
   coach('coach', 'مربیان', 'مربی', '/users/coaches'),
   athlete('athlete', 'ورزشکاران', 'ورزشکار', '/users/athletes');
 

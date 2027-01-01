@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/date/jalali.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';
@@ -8,9 +9,10 @@ import '../../../../core/widgets/app_alerts.dart';
 import '../../../../core/widgets/info_row.dart';
 import '../../../../core/widgets/jalali_date_field.dart';
 import '../../../../core/widgets/wizard_chrome.dart';
-import '../../../../core/date/jalali.dart';
+import '../../domain/models/athlete_info.dart';
 import '../../domain/models/athlete_profile.dart';
 import '../../domain/models/coach_profile.dart';
+import '../../domain/models/job_info.dart';
 import '../../domain/models/person_draft.dart';
 import '../../domain/models/person_kind.dart';
 import '../../domain/models/person_record.dart';
@@ -20,9 +22,12 @@ import '../../domain/validators/user_validators.dart';
 import '../providers/users_feed_controller.dart';
 import '../providers/users_providers.dart';
 
-enum _UserStep { kind, identity, details, review }
+enum _UserStep { kind, identity, athlete, job, review }
 
 /// فرایند چندمرحله‌ای افزودن یا ویرایش کاربر. با پایان موفق، true برمی‌گرداند.
+///
+/// مراحل بر اساس نقش تعیین می‌شوند:
+/// ورزشکار: هویت، ورزشی، بررسی — مربی: هویت، ورزشی، شغلی، بررسی — نیروی خدماتی: هویت، شغلی، بررسی.
 class UserWizard extends ConsumerStatefulWidget {
   const UserWizard({super.key, this.initialKind, this.editing})
       : assert(initialKind != null || editing != null);
@@ -36,28 +41,50 @@ class UserWizard extends ConsumerStatefulWidget {
 
 class _UserWizardState extends ConsumerState<UserWizard> {
   late PersonKind _kind;
-  late final List<_UserStep> _steps;
   int _step = 0;
   bool _saving = false;
 
+  // اطلاعات کاربری
   late final TextEditingController _name;
   late final TextEditingController _phone;
   late final TextEditingController _email;
-  late final TextEditingController _job;
-  late final TextEditingController _salary;
-  late final TextEditingController _hours;
-  late final TextEditingController _specialties;
-  late final TextEditingController _height;
-  late final TextEditingController _weight;
-  late final TextEditingController _goal;
-  late final List<TextEditingController> _all;
-
+  late final TextEditingController _nationalCode;
+  late final TextEditingController _province;
+  late final TextEditingController _city;
+  late final TextEditingController _address;
   Gender? _gender;
   DateTime? _birth;
   UserStatus _status = UserStatus.active;
-  StaffRole _staffRole = StaffRole.receptionist;
+
+  // اطلاعات ورزشی
+  late final TextEditingController _height;
+  late final TextEditingController _weight;
+  late final TextEditingController _illnessNote;
+  late final TextEditingController _surgeryNote;
+  bool _hasIllness = false;
+  bool _hasSurgery = false;
+  SportsInsuranceStatus _insurance = SportsInsuranceStatus.notChecked;
+  final Set<String> _disciplines = {};
+
+  // اطلاعات شغلی
+  String _jobTitle = '';
+  late final TextEditingController _history;
+  late final TextEditingController _educationDocs;
+  late final TextEditingController _professionalDocs;
+  late final TextEditingController _fixedIncome;
+  late final TextEditingController _commission;
+
+  late final List<TextEditingController> _all;
 
   bool get _isEdit => widget.editing != null;
+
+  List<_UserStep> get _steps => [
+        if (!_isEdit) _UserStep.kind,
+        _UserStep.identity,
+        if (_kind != PersonKind.staff) _UserStep.athlete,
+        if (_kind != PersonKind.athlete) _UserStep.job,
+        _UserStep.review,
+      ];
 
   @override
   void initState() {
@@ -65,48 +92,50 @@ class _UserWizardState extends ConsumerState<UserWizard> {
     final r = widget.editing;
     final u = r?.user;
     final p = r?.profile;
-
     _kind = r?.kind ?? widget.initialKind!;
-    _steps = [
-      if (!_isEdit) _UserStep.kind,
-      _UserStep.identity,
-      _UserStep.details,
-      _UserStep.review,
-    ];
 
-    _gender = u?.gender;
-    _birth = u?.birthDate;
-    _status = u?.status ?? UserStatus.active;
+    final athlete = switch (p) {
+      AthleteProfile a => a.info,
+      CoachProfile c => c.athlete,
+      _ => null,
+    };
+    final job = switch (p) {
+      StaffProfile s => s.job,
+      CoachProfile c => c.job,
+      _ => null,
+    };
 
     _name = TextEditingController(text: u?.fullName ?? '');
     _phone = TextEditingController(text: u?.phone ?? '');
     _email = TextEditingController(text: u?.email ?? '');
-    _job = TextEditingController(
-        text: p is StaffProfile ? p.jobDescription : '');
-    _salary = TextEditingController(
-        text: p is StaffProfile ? '${p.monthlySalary}' : '');
-    _hours = TextEditingController(
-        text: p is StaffProfile ? '${p.weeklyHours}' : '');
-    _staffRole = p is StaffProfile ? p.role : StaffRole.receptionist;
-    _specialties = TextEditingController(
-        text: p is CoachProfile ? p.specialties.join('، ') : '');
-    _height = TextEditingController(
-        text: p is AthleteProfile ? '${p.heightCm}' : '');
-    _weight = TextEditingController(
-        text: p is AthleteProfile ? '${p.weightKg}' : '');
-    _goal = TextEditingController(text: p is AthleteProfile ? p.goal : '');
+    _nationalCode = TextEditingController(text: u?.nationalCode ?? '');
+    _province = TextEditingController(text: u?.province ?? '');
+    _city = TextEditingController(text: u?.city ?? '');
+    _address = TextEditingController(text: u?.address ?? '');
+    _gender = u?.gender;
+    _birth = u?.birthDate;
+    _status = u?.status ?? UserStatus.active;
+
+    _height = TextEditingController(text: athlete == null ? '' : '${athlete.heightCm}');
+    _weight = TextEditingController(text: athlete == null ? '' : '${athlete.weightKg}');
+    _illnessNote = TextEditingController(text: athlete?.illnessNote ?? '');
+    _surgeryNote = TextEditingController(text: athlete?.surgeryNote ?? '');
+    _hasIllness = athlete?.hasIllness ?? false;
+    _hasSurgery = athlete?.hasSurgery ?? false;
+    _insurance = athlete?.insurance ?? SportsInsuranceStatus.notChecked;
+    _disciplines.addAll(athlete?.disciplines ?? const []);
+
+    _jobTitle = p is StaffProfile ? p.jobTitle : '';
+    _history = TextEditingController(text: job?.professionalHistory ?? '');
+    _educationDocs = TextEditingController(text: job?.educationDocs.join('، ') ?? '');
+    _professionalDocs = TextEditingController(text: job?.professionalDocs.join('، ') ?? '');
+    _fixedIncome = TextEditingController(text: job == null ? '' : '${job.fixedIncome}');
+    _commission = TextEditingController(text: job == null ? '' : '${job.commissionPercent}');
 
     _all = [
-      _name,
-      _phone,
-      _email,
-      _job,
-      _salary,
-      _hours,
-      _specialties,
-      _height,
-      _weight,
-      _goal,
+      _name, _phone, _email, _nationalCode, _province, _city, _address,
+      _height, _weight, _illnessNote, _surgeryNote,
+      _history, _educationDocs, _professionalDocs, _fixedIncome, _commission,
     ];
   }
 
@@ -118,39 +147,51 @@ class _UserWizardState extends ConsumerState<UserWizard> {
     super.dispose();
   }
 
-  String get _kindHeader => switch (_kind) {
-        PersonKind.staff => 'اطلاعات کاری',
-        PersonKind.coach => 'تخصص',
-        PersonKind.athlete => 'اطلاعات ورزشی',
-      };
-
   String _titleOf(_UserStep s) => switch (s) {
         _UserStep.kind => 'نوع کاربر',
-        _UserStep.identity => 'مشخصات هویتی',
-        _UserStep.details => _kindHeader,
+        _UserStep.identity => 'اطلاعات کاربری',
+        _UserStep.athlete => 'اطلاعات ورزشی',
+        _UserStep.job => 'اطلاعات شغلی',
         _UserStep.review => 'بررسی و ثبت',
       };
 
-  String? _validateStep(_UserStep s) => switch (s) {
-        _UserStep.kind => null,
-        _UserStep.identity => UserValidators.fullName(_name.text) ??
+  String? _validateStep(_UserStep s) {
+    switch (s) {
+      case _UserStep.kind:
+        return null;
+      case _UserStep.identity:
+        return UserValidators.fullName(_name.text) ??
             UserValidators.phone(_phone.text) ??
-            UserValidators.email(_email.text),
-        _UserStep.details => switch (_kind) {
-            PersonKind.staff =>
-              UserValidators.number(_salary.text, label: 'حقوق ماهانه') ??
-                  UserValidators.number(_hours.text, label: 'ساعت کار'),
-            PersonKind.coach => null,
-            PersonKind.athlete =>
-              UserValidators.number(_height.text, label: 'قد', min: 50) ??
-                  UserValidators.number(_weight.text, label: 'وزن', min: 20),
-          },
-        _UserStep.review => null,
-      };
+            UserValidators.nationalCode(_nationalCode.text) ??
+            UserValidators.email(_email.text);
+      case _UserStep.athlete:
+        final err = UserValidators.number(_height.text,
+                label: 'قد', required: true, min: 50, max: 260) ??
+            UserValidators.number(_weight.text,
+                label: 'وزن', required: true, min: 20, max: 400);
+        if (err != null) return err;
+        if (_hasIllness && _illnessNote.text.trim().isEmpty) {
+          return 'توضیح سابقه‌ی بیماری را وارد کنید.';
+        }
+        if (_hasSurgery && _surgeryNote.text.trim().isEmpty) {
+          return 'توضیح سابقه‌ی جراحی را وارد کنید.';
+        }
+        return null;
+      case _UserStep.job:
+        if (_kind == PersonKind.staff && _jobTitle.isEmpty) {
+          return 'عنوان شغلی را انتخاب کنید.';
+        }
+        return UserValidators.number(_fixedIncome.text,
+                label: 'درآمد ثابت') ??
+            UserValidators.number(_commission.text,
+                label: 'درصد کمیسیون', min: 0, max: 100);
+      case _UserStep.review:
+        return null;
+    }
+  }
 
   Future<void> _next() async {
-    final current = _steps[_step];
-    final error = _validateStep(current);
+    final error = _validateStep(_steps[_step]);
     if (error != null) {
       await showAppMessage(context, error);
       return;
@@ -164,6 +205,12 @@ class _UserWizardState extends ConsumerState<UserWizard> {
 
   int _int(String s) => int.tryParse(toEnglishDigits(s).trim()) ?? 0;
 
+  List<String> _split(String s) => s
+      .split('،')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+
   PersonDraft _buildDraft() => PersonDraft(
         kind: _kind,
         fullName: _name.text.trim(),
@@ -172,18 +219,24 @@ class _UserWizardState extends ConsumerState<UserWizard> {
         gender: _gender,
         birthDate: _birth,
         status: _status,
-        staffRole: _staffRole,
-        jobDescription: _job.text.trim(),
-        monthlySalary: _int(_salary.text),
-        weeklyHours: _int(_hours.text),
-        specialties: _specialties.text
-            .split('،')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList(),
+        nationalCode: toEnglishDigits(_nationalCode.text).trim(),
+        province: _province.text,
+        city: _city.text,
+        address: _address.text,
         heightCm: _int(_height.text),
         weightKg: _int(_weight.text),
-        goal: _goal.text.trim(),
+        hasIllness: _hasIllness,
+        illnessNote: _illnessNote.text,
+        hasSurgery: _hasSurgery,
+        surgeryNote: _surgeryNote.text,
+        insurance: _insurance,
+        disciplines: _disciplines.toList(),
+        jobTitle: _jobTitle,
+        professionalHistory: _history.text,
+        educationDocs: _split(_educationDocs.text),
+        professionalDocs: _split(_professionalDocs.text),
+        fixedIncome: _int(_fixedIncome.text),
+        commissionPercent: _int(_commission.text),
       );
 
   Future<void> _save() async {
@@ -217,26 +270,28 @@ class _UserWizardState extends ConsumerState<UserWizard> {
 
   @override
   Widget build(BuildContext context) {
-    final current = _steps[_step];
-    final isLast = _step == _steps.length - 1;
+    final steps = _steps;
+    final current = steps[_step];
+    final isLast = _step == steps.length - 1;
     return WizardChrome(
       title: _isEdit ? 'ویرایش کاربر' : 'افزودن ${_kind.label}',
       step: _step,
-      total: _steps.length,
+      total: steps.length,
       nextLabel: isLast ? (_isEdit ? 'ذخیره تغییرات' : 'ثبت کاربر') : 'بعدی',
       onNext: _saving ? null : () => _next(),
       onBack: _step == 0 ? null : () => setState(() => _step--),
       busy: _saving,
-      child: _stepBody(current),
+      child: switch (current) {
+        _UserStep.kind => _kindStep(),
+        _UserStep.identity => _identityStep(),
+        _UserStep.athlete => _athleteStep(),
+        _UserStep.job => _jobStep(),
+        _UserStep.review => _reviewStep(),
+      },
     );
   }
 
-  Widget _stepBody(_UserStep s) => switch (s) {
-        _UserStep.kind => _kindStep(),
-        _UserStep.identity => _identityStep(),
-        _UserStep.details => _detailsStep(),
-        _UserStep.review => _reviewStep(),
-      };
+  // ---------- مراحل ----------
 
   Widget _kindStep() => CupertinoFormSection.insetGrouped(
         header: Text(_titleOf(_UserStep.kind)),
@@ -265,6 +320,7 @@ class _UserWizardState extends ConsumerState<UserWizard> {
         children: [
           _field('نام و نام خانوادگی', _name),
           _field('موبایل', _phone, type: TextInputType.phone, placeholder: '09…'),
+          _field('کد ملی', _nationalCode, type: TextInputType.number),
           _field('ایمیل', _email, type: TextInputType.emailAddress),
           CupertinoFormRow(
             prefix: const Text('جنسیت'),
@@ -285,6 +341,9 @@ class _UserWizardState extends ConsumerState<UserWizard> {
             value: _birth,
             onChanged: (d) => setState(() => _birth = d),
           ),
+          _field('استان', _province),
+          _field('شهر', _city),
+          _field('نشانی منزل', _address, maxLines: 2),
           if (_isEdit)
             CupertinoFormRow(
               prefix: const Text('وضعیت'),
@@ -305,102 +364,173 @@ class _UserWizardState extends ConsumerState<UserWizard> {
         ],
       );
 
-  Widget _detailsStep() => CupertinoFormSection.insetGrouped(
-        header: Text(_titleOf(_UserStep.details)),
-        children: _kindFields(),
+  Widget _athleteStep() => Column(
+        children: [
+          CupertinoFormSection.insetGrouped(
+            header: Text(_titleOf(_UserStep.athlete)),
+            children: [
+              _field('قد (سانتی‌متر)', _height, type: TextInputType.number),
+              _field('وزن (کیلوگرم)', _weight, type: TextInputType.number),
+              _yesNoRow('سابقه‌ی بیماری', _hasIllness,
+                  (v) => setState(() => _hasIllness = v)),
+              if (_hasIllness)
+                _field('توضیح بیماری', _illnessNote, maxLines: 2),
+              _yesNoRow('سابقه‌ی جراحی', _hasSurgery,
+                  (v) => setState(() => _hasSurgery = v)),
+              if (_hasSurgery)
+                _field('توضیح جراحی', _surgeryNote, maxLines: 2),
+              CupertinoFormRow(
+                prefix: const Text('بیمه ورزشی'),
+                child: Text(_insurance.label, style: AppText.caption(context)),
+              ),
+            ],
+          ),
+          CupertinoFormSection.insetGrouped(
+            header: const Text('رشته‌های فعالیت'),
+            footer: const Text('یک یا چند رشته را انتخاب کنید.'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.s3),
+                child: _chips(
+                  kSportDisciplines,
+                  (o) => _disciplines.contains(o),
+                  (o) => setState(() => _disciplines.contains(o)
+                      ? _disciplines.remove(o)
+                      : _disciplines.add(o)),
+                ),
+              ),
+            ],
+          ),
+        ],
       );
 
-  List<Widget> _kindFields() => switch (_kind) {
-        PersonKind.staff => [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.s3),
-              child: CupertinoSlidingSegmentedControl<StaffRole>(
-                groupValue: _staffRole,
-                onValueChanged: (v) {
-                  if (v != null) setState(() => _staffRole = v);
-                },
-                children: {
-                  for (final r in StaffRole.values)
-                    r: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(r.label),
-                    ),
-                },
-              ),
+  Widget _jobStep() => Column(
+        children: [
+          if (_kind == PersonKind.staff)
+            CupertinoFormSection.insetGrouped(
+              header: const Text('عنوان شغلی'),
+              footer: const Text('عنوان‌های شغلی را مدیر باشگاه تعریف می‌کند.'),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s3),
+                  child: _chips(
+                    kJobTitles,
+                    (o) => _jobTitle == o,
+                    (o) => setState(() => _jobTitle = o),
+                  ),
+                ),
+              ],
             ),
-            _field('شرح وظیفه', _job),
-            _field('حقوق ماهانه', _salary,
-                type: TextInputType.number, placeholder: 'به تومان'),
-            _field('ساعت کار هفتگی', _hours, type: TextInputType.number),
-          ],
-        PersonKind.coach => [
-            _field('تخصص‌ها', _specialties, placeholder: 'با «،» جدا کنید'),
-          ],
-        PersonKind.athlete => [
-            _field('قد (سانتی‌متر)', _height, type: TextInputType.number),
-            _field('وزن (کیلوگرم)', _weight, type: TextInputType.number),
-            _field('هدف تمرینی', _goal),
-          ],
-      };
+          CupertinoFormSection.insetGrouped(
+            header: Text(_titleOf(_UserStep.job)),
+            children: [
+              _field('سابقه‌ی حرفه‌ای', _history, maxLines: 3),
+              _field('مدارک تحصیلی', _educationDocs, placeholder: 'با «،» جدا کنید'),
+              _field('مدارک حرفه‌ای', _professionalDocs, placeholder: 'با «،» جدا کنید'),
+              _field('درآمد ثابت ماهانه', _fixedIncome,
+                  type: TextInputType.number, placeholder: 'به تومان'),
+              _field('کمیسیون (درصد)', _commission, type: TextInputType.number),
+            ],
+          ),
+        ],
+      );
 
   Widget _reviewStep() {
-    final kindRows = switch (_kind) {
-      PersonKind.staff => [
-          InfoRow(label: 'سمت', value: _staffRole.label),
-          InfoRow(label: 'شرح وظیفه', value: _job.text.trim()),
-          InfoRow(
-              label: 'حقوق ماهانه',
-              value: formatToman(_int(_salary.text))),
-          InfoRow(
-              label: 'ساعت کار هفتگی',
-              value: '${toPersianDigits('${_int(_hours.text)}')} ساعت'),
-        ],
-      PersonKind.coach => [
-          InfoRow(label: 'تخصص‌ها', value: _specialties.text.trim()),
-        ],
-      PersonKind.athlete => [
-          InfoRow(
-              label: 'قد',
-              value: '${toPersianDigits('${_int(_height.text)}')} سانتی‌متر'),
-          InfoRow(
-              label: 'وزن',
-              value: '${toPersianDigits('${_int(_weight.text)}')} کیلوگرم'),
-          InfoRow(label: 'هدف تمرینی', value: _goal.text.trim()),
-        ],
-    };
+    final athlete = _kind != PersonKind.staff;
+    final job = _kind != PersonKind.athlete;
     return Column(
       children: [
         CupertinoListSection.insetGrouped(
-          header: const Text('مشخصات هویتی'),
+          header: const Text('اطلاعات کاربری'),
           children: [
             InfoRow(label: 'نام', value: _name.text.trim()),
             InfoRow(label: 'موبایل', value: toPersianDigits(_phone.text.trim())),
-            InfoRow(label: 'ایمیل', value: _email.text.trim().isEmpty ? '—' : _email.text.trim()),
-            InfoRow(label: 'جنسیت', value: _gender?.label ?? '—'),
-            InfoRow(
-                label: 'تاریخ تولد',
-                value: _birth == null ? '—' : formatJalaliLong(_birth!)),
-            if (_isEdit) InfoRow(label: 'وضعیت', value: _status.label),
+            InfoRow(label: 'کد ملی', value: toPersianDigits(_nationalCode.text.trim())),
+            InfoRow(label: 'نشانی', value: _address.text.trim().isEmpty ? '—' : _address.text.trim()),
           ],
         ),
-        CupertinoListSection.insetGrouped(
-          header: Text('نقش · ${_kind.label}'),
-          children: kindRows,
-        ),
+        if (athlete)
+          CupertinoListSection.insetGrouped(
+            header: const Text('اطلاعات ورزشی'),
+            children: [
+              InfoRow(label: 'قد / وزن',
+                  value: '${toPersianDigits(_height.text)} / ${toPersianDigits(_weight.text)}'),
+              InfoRow(label: 'رشته‌ها',
+                  value: _disciplines.isEmpty ? '—' : _disciplines.join('، ')),
+            ],
+          ),
+        if (job)
+          CupertinoListSection.insetGrouped(
+            header: const Text('اطلاعات شغلی'),
+            children: [
+              if (_kind == PersonKind.staff)
+                InfoRow(label: 'عنوان شغلی', value: _jobTitle),
+              InfoRow(label: 'درآمد ثابت', value: formatToman(_int(_fixedIncome.text))),
+              InfoRow(label: 'کمیسیون', value: '${toPersianDigits(_commission.text)} درصد'),
+            ],
+          ),
       ],
     );
   }
+
+  // ---------- کمک‌ها ----------
 
   CupertinoTextFormFieldRow _field(
     String label,
     TextEditingController c, {
     TextInputType? type,
     String? placeholder,
+    int? maxLines = 1,
   }) =>
       CupertinoTextFormFieldRow(
         prefix: Text(label),
         controller: c,
         keyboardType: type,
         placeholder: placeholder,
+        maxLines: maxLines,
       );
+
+  Widget _yesNoRow(String label, bool value, ValueChanged<bool> onChanged) =>
+      CupertinoFormRow(
+        prefix: Text(label),
+        child: CupertinoSlidingSegmentedControl<bool>(
+          groupValue: value,
+          onValueChanged: (v) {
+            if (v != null) onChanged(v);
+          },
+          children: const {
+            true: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('بله')),
+            false: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('خیر')),
+          },
+        ),
+      );
+
+  Widget _chips(
+    List<String> options,
+    bool Function(String) selected,
+    void Function(String) onTap,
+  ) {
+    final c = AppColors.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final o in options)
+          CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            minimumSize: Size.zero,
+            borderRadius: BorderRadius.circular(AppRadius.chip),
+            color: selected(o) ? c.accent : c.fill,
+            onPressed: () => onTap(o),
+            child: Text(
+              o,
+              style: AppText.body.copyWith(
+                fontSize: 14,
+                color: selected(o) ? c.onAccent : c.label,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

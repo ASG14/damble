@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import '../../../core/design/app_tokens.dart';
-import '../../../core/navigation/app_shell.dart';
+import '../../../core/navigation/app_top_bar.dart';
 import '../../../core/utils/format.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -21,12 +21,10 @@ class DashboardPage extends StatelessWidget {
     ];
 
     return CupertinoPageScaffold(
+      navigationBar: appTopBar(context, title: 'داشبورد', showBack: false),
       child: CustomScrollView(
         slivers: [
-          CupertinoSliverNavigationBar(
-            largeTitle: const Text('داشبورد'),
-            leading: appMenuLeading(context),
-          ),
+          SliverPadding(padding: EdgeInsets.only(top: navBarInset(context))),
           SliverPadding(
             padding: const EdgeInsets.all(AppSpacing.s4),
             sliver: SliverGrid.count(

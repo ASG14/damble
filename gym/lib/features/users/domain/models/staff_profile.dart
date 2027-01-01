@@ -1,25 +1,14 @@
 import '../../../../core/domain/user/profile.dart';
 import '../../../../core/domain/user/user.dart';
+import 'job_info.dart';
 
-enum StaffRole {
-  manager('مدیر'),
-  receptionist('پذیرش'),
-  accountant('حسابدار'),
-  support('خدمات');
-
-  const StaffRole(this.label);
-  final String label;
-}
-
-/// پروفایل کارکن باشگاه
+/// پروفایل نیروی خدماتی: عنوان شغلی + اطلاعات شغلی
 final class StaffProfile implements Profile {
   const StaffProfile({
     required this.userId,
     required this.gymId,
-    required this.role,
-    required this.jobDescription,
-    required this.monthlySalary,
-    required this.weeklyHours,
+    required this.jobTitle,
+    required this.job,
     required this.hiredAt,
   });
 
@@ -27,10 +16,8 @@ final class StaffProfile implements Profile {
   final UserId userId;
   @override
   final String gymId;
-  final StaffRole role;
-  final String jobDescription;
-  final int monthlySalary;
-  final int weeklyHours;
+  final String jobTitle;
+  final JobInfo job;
   final DateTime hiredAt;
 
   @override

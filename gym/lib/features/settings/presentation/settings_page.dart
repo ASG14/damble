@@ -1,5 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import '../../../core/navigation/app_shell.dart';
+import '../../../core/navigation/app_top_bar.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -7,12 +7,10 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
+      navigationBar: appTopBar(context, title: 'تنظیمات', showBack: true),
       child: CustomScrollView(
         slivers: [
-          CupertinoSliverNavigationBar(
-            largeTitle: const Text('تنظیمات'),
-            leading: appMenuLeading(context),
-          ),
+          SliverPadding(padding: EdgeInsets.only(top: navBarInset(context))),
           SliverToBoxAdapter(
             child: CupertinoListSection.insetGrouped(
               children: const [

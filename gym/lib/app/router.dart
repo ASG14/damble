@@ -3,20 +3,21 @@ import '../core/domain/user/user.dart';
 import '../core/navigation/app_shell.dart';
 import '../features/classes/presentation/classes_page.dart';
 import '../features/classes/presentation/screens/class_detail_screen.dart';
-import '../features/attendance/presentation/screens/attendance_page.dart';
 import '../features/attendance/presentation/screens/session_attendance_screen.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/enrollments/presentation/screens/class_enrollments_screen.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/users/domain/models/person_kind.dart';
 import '../features/users/presentation/screens/user_profile_screen.dart';
+import '../features/users/presentation/screens/profile_section_screen.dart';
+import '../features/users/domain/models/profile_section.dart';
 import '../features/users/presentation/screens/users_list_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/dashboard',
   routes: [
     GoRoute(path: '/', redirect: (_, __) => '/dashboard'),
-    GoRoute(path: '/users', redirect: (_, __) => '/users/staff'),
+    GoRoute(path: '/users', redirect: (_, __) => '/users/athletes'),
     ShellRoute(
       builder: (context, state, child) =>
           AppShell(location: state.uri.path, child: child),
@@ -40,6 +41,13 @@ final appRouter = GoRouter(
             id: UserId(state.pathParameters['id']!),
           ),
         ),
+        GoRoute(
+          path: '/users/profile/:id/section/:section',
+          builder: (_, state) => ProfileSectionScreen(
+            id: UserId(state.pathParameters['id']!),
+            section: ProfileSection.fromCode(state.pathParameters['section']!),
+          ),
+        ),
         GoRoute(path: '/classes', builder: (_, __) => const ClassesPage()),
         GoRoute(
           path: '/classes/:classId/enrollments',
@@ -56,14 +64,6 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/classes/:classId',
-          builder: (_, state) => ClassDetailScreen(
-            classId: state.pathParameters['classId']!,
-          ),
-        ),
-        GoRoute(
-            path: '/attendance', builder: (_, __) => const AttendancePage()),
-        GoRoute(
-          path: '/attendance/:classId',
           builder: (_, state) => ClassDetailScreen(
             classId: state.pathParameters['classId']!,
           ),

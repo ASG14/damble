@@ -1,27 +1,27 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/date/jalali.dart';
-import '../../../../core/widgets/wizard_chrome.dart';
-import '../wizards/user_wizard.dart';
+import '../../../../core/navigation/app_top_bar.dart';
 import '../../../../core/design/app_tokens.dart';
-import '../../../../core/domain/user/profile.dart';
 import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';
 import '../../../../core/utils/format.dart';
-import '../../../../core/widgets/info_row.dart';
+import '../../../../core/widgets/app_alerts.dart';
+import '../../../../core/widgets/wizard_chrome.dart';
 import '../../domain/models/athlete_profile.dart';
 import '../../domain/models/coach_profile.dart';
 import '../../domain/models/person_kind.dart';
 import '../../domain/models/person_record.dart';
+import '../../domain/models/profile_section.dart';
 import '../../domain/models/staff_profile.dart';
 import '../../domain/repositories/users_repository.dart';
 import '../providers/users_feed_controller.dart';
 import '../providers/users_providers.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/user_avatar.dart';
+import '../wizards/user_wizard.dart';
 
-/// شناسنامه‌ی کاربر و عملیات مدیریتی مرتبط با آن.
+/// شناسنامه: لیست عمودی کارت بخش‌ها و عملیات مدیریتی.
 class UserProfileScreen extends ConsumerWidget {
   const UserProfileScreen({super.key, required this.id});
 
@@ -32,9 +32,10 @@ class UserProfileScreen extends ConsumerWidget {
     final detail = ref.watch(userDetailProvider(id));
 
     return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: const Text('شناسنامه'),
-        trailing: detail.valueOrNull == null
+      navigationBar: appTopBar(
+        context,
+        title: 'شناسنامه',
+        action: detail.valueOrNull == null
             ? null
             : CupertinoButton(
                 padding: EdgeInsets.zero,
@@ -66,12 +67,50 @@ class _ProfileBody extends ConsumerWidget {
 
   final PersonRecord record;
 
+  /// بخش‌های نمایش‌داده‌شده بر اساس نقش کاربر
+  List<ProfileSection> get _sections => [
+        ProfileSection.general,
+        if (record.profile is AthleteProfile || record.profile is CoachProfile)
+          ProfileSection.athlete,
+        if (record.profile is CoachProfile || record.profile is StaffProfile)
+          ProfileSection.job,
+      ];
+
+  String _sectionTitle(ProfileSection s) => switch (s) {
+        ProfileSection.general => 'اطلاعات کاربری',
+        ProfileSection.athlete => 'اطلاعات ورزشی',
+        ProfileSection.job => record.profile is CoachProfile
+            ? 'اطلاعات شغلی مربی'
+            : 'اطلاعات شغلی',
+      };
+
+  String _sectionSummary(ProfileSection s) => switch (s) {
+        ProfileSection.general => toPersianDigits(record.user.phone),
+        ProfileSection.athlete => switch (record.profile) {
+            AthleteProfile p =>
+              '${toPersianDigits('${p.info.heightCm}')} سانتی‌متر · ${toPersianDigits('${p.info.weightKg}')} کیلوگرم',
+            CoachProfile p =>
+              '${toPersianDigits('${p.athlete.heightCm}')} سانتی‌متر · ${toPersianDigits('${p.athlete.weightKg}')} کیلوگرم',
+            _ => '',
+          },
+        ProfileSection.job => switch (record.profile) {
+            StaffProfile p => p.jobTitle,
+            CoachProfile p => formatToman(p.job.fixedIncome),
+            _ => '',
+          },
+      };
+
+  IconData _sectionIcon(ProfileSection s) => switch (s) {
+        ProfileSection.general => CupertinoIcons.person_crop_rectangle,
+        ProfileSection.athlete => CupertinoIcons.heart,
+        ProfileSection.job => CupertinoIcons.briefcase,
+      };
+
   Future<void> _changeStatus(BuildContext context, WidgetRef ref) async {
     final selected = await showCupertinoModalPopup<UserStatus>(
       context: context,
       builder: (ctx) => CupertinoActionSheet(
         title: const Text('تغییر وضعیت حساب'),
-        message: const Text('وضعیت جدید کاربر را انتخاب کنید.'),
         actions: [
           for (final status in UserStatus.values)
             CupertinoActionSheetAction(
@@ -87,7 +126,6 @@ class _ProfileBody extends ConsumerWidget {
       ),
     );
     if (selected == null || selected == record.user.status) return;
-
     try {
       await ref.read(usersRepositoryProvider).updateStatus(
             gymId: ref.read(currentGymIdProvider),
@@ -96,7 +134,7 @@ class _ProfileBody extends ConsumerWidget {
           );
       _invalidate(ref, record.user.id);
     } on UsersException catch (e) {
-      if (context.mounted) await _showMessage(context, e.message);
+      if (context.mounted) await showAppMessage(context, e.message);
     }
   }
 
@@ -106,7 +144,7 @@ class _ProfileBody extends ConsumerWidget {
       builder: (ctx) => CupertinoActionSheet(
         title: const Text('تغییر نقش در باشگاه'),
         message: const Text(
-          'با تغییر نقش، اطلاعات اختصاصی پروفایل فعلی جایگزین می‌شود.',
+          'با تغییر نقش، اطلاعات اختصاصی نقش فعلی حذف می‌شود و اطلاعات کاربری حفظ می‌شود.',
         ),
         actions: [
           for (final kind in PersonKind.values)
@@ -123,7 +161,6 @@ class _ProfileBody extends ConsumerWidget {
       ),
     );
     if (selected == null || selected == record.kind) return;
-
     try {
       await ref.read(usersRepositoryProvider).changeKind(
             gymId: ref.read(currentGymIdProvider),
@@ -132,7 +169,7 @@ class _ProfileBody extends ConsumerWidget {
           );
       _invalidate(ref, record.user.id);
     } on UsersException catch (e) {
-      if (context.mounted) await _showMessage(context, e.message);
+      if (context.mounted) await showAppMessage(context, e.message);
     }
   }
 
@@ -158,7 +195,6 @@ class _ProfileBody extends ConsumerWidget {
       ),
     );
     if (confirmed != true) return;
-
     try {
       await ref.read(usersRepositoryProvider).delete(
             gymId: ref.read(currentGymIdProvider),
@@ -167,7 +203,7 @@ class _ProfileBody extends ConsumerWidget {
       _invalidate(ref, record.user.id);
       if (context.mounted) context.go(record.kind.listRoute);
     } on UsersException catch (e) {
-      if (context.mounted) await _showMessage(context, e.message);
+      if (context.mounted) await showAppMessage(context, e.message);
     }
   }
 
@@ -180,24 +216,9 @@ class _ProfileBody extends ConsumerWidget {
     }
   }
 
-  Future<void> _showMessage(BuildContext context, String message) =>
-      showCupertinoDialog<void>(
-        context: context,
-        builder: (ctx) => CupertinoAlertDialog(
-          content: Text(message),
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('باشه'),
-            ),
-          ],
-        ),
-      );
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final u = record.user;
-    final birth = u.birthDate;
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.s8),
       children: [
@@ -216,32 +237,21 @@ class _ProfileBody extends ConsumerWidget {
           ),
         ),
         CupertinoListSection.insetGrouped(
-          header: const Text('اطلاعات تماس'),
+          header: const Text('بخش‌های شناسنامه'),
           children: [
-            InfoRow(label: 'موبایل', value: toPersianDigits(u.phone)),
-            InfoRow(label: 'ایمیل', value: u.email ?? '—'),
-          ],
-        ),
-        CupertinoListSection.insetGrouped(
-          header: const Text('اطلاعات فردی'),
-          children: [
-            InfoRow(label: 'جنسیت', value: u.gender?.label ?? '—'),
-            InfoRow(
-              label: 'تاریخ تولد',
-              value: birth == null
-                  ? '—'
-                  : '${formatJalaliLong(birth)} (${toPersianDigits('${ageFrom(birth)}')} سال)',
-            ),
-          ],
-        ),
-        CupertinoListSection.insetGrouped(
-          header: Text('نقش در باشگاه · ${record.kind.label}'),
-          children: _roleRows(record.profile),
-        ),
-        CupertinoListSection.insetGrouped(
-          header: const Text('سوابق'),
-          children: [
-            InfoRow(label: 'تاریخ ثبت', value: formatJalaliLong(u.createdAt)),
+            for (final s in _sections)
+              CupertinoListTile(
+                onTap: () => context.push(
+                    '/users/profile/${u.id.value}/section/${s.code}'),
+                leading: Icon(_sectionIcon(s),
+                    color: AppColors.of(context).accent, size: 22),
+                title: Text(_sectionTitle(s)),
+                subtitle: Text(_sectionSummary(s),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption(context)),
+                trailing: const CupertinoListTileChevron(),
+              ),
           ],
         ),
         CupertinoListSection.insetGrouped(
@@ -251,7 +261,7 @@ class _ProfileBody extends ConsumerWidget {
               context,
               icon: CupertinoIcons.person_crop_circle_badge_checkmark,
               title: 'تغییر نقش در باشگاه',
-              subtitle: 'تبدیل به کارمند، مربی یا ورزشکار',
+              subtitle: 'تبدیل به نیروی خدماتی، مربی یا ورزشکار',
               onTap: () => _changeKind(context, ref),
             ),
             _action(
@@ -296,32 +306,4 @@ class _ProfileBody extends ConsumerWidget {
       trailing: const CupertinoListTileChevron(),
     );
   }
-
-  List<Widget> _roleRows(Profile p) => switch (p) {
-        StaffProfile s => [
-            InfoRow(label: 'سمت', value: s.role.label),
-            InfoRow(label: 'شرح وظیفه', value: s.jobDescription),
-            InfoRow(label: 'حقوق ماهانه', value: formatToman(s.monthlySalary)),
-            InfoRow(
-              label: 'ساعت کار هفتگی',
-              value: '${toPersianDigits('${s.weeklyHours}')} ساعت',
-            ),
-            InfoRow(label: 'تاریخ استخدام', value: formatJalaliLong(s.hiredAt)),
-          ],
-        CoachProfile c => [
-            InfoRow(label: 'تخصص‌ها', value: c.specialties.join('، ')),
-          ],
-        AthleteProfile a => [
-            InfoRow(
-              label: 'قد',
-              value: '${toPersianDigits('${a.heightCm}')} سانتی‌متر',
-            ),
-            InfoRow(
-              label: 'وزن',
-              value: '${toPersianDigits('${a.weightKg}')} کیلوگرم',
-            ),
-            InfoRow(label: 'هدف تمرینی', value: a.goal),
-          ],
-        _ => const <Widget>[],
-      };
 }

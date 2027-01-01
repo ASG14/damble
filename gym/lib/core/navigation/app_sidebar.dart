@@ -13,8 +13,6 @@ class AppSidebar extends StatefulWidget {
 }
 
 class _AppSidebarState extends State<AppSidebar> {
-  final _collapsed = <String>{};
-
   bool _isActive(String path) =>
       widget.location == path || widget.location.startsWith('$path/');
 
@@ -30,41 +28,13 @@ class _AppSidebarState extends State<AppSidebar> {
               padding: EdgeInsets.all(AppSpacing.s2),
               child: Text('مدیریت باشگاه', style: AppText.heading),
             ),
-            for (final item in navItems) ...[
+            for (final item in navItems)
               _NavTile(
                 icon: item.icon,
                 label: item.label,
                 selected: _isActive(item.path),
-                trailing: item.children.isEmpty
-                    ? null
-                    : (_collapsed.contains(item.path)
-                        ? CupertinoIcons.chevron_down
-                        : CupertinoIcons.chevron_up),
-                onTap: () {
-                  if (item.children.isEmpty) {
-                    widget.onSelect(item.path);
-                    return;
-                  }
-                  setState(() {
-                    if (!_collapsed.remove(item.path)) {
-                      _collapsed.add(item.path);
-                    }
-                  });
-                },
+                onTap: () => widget.onSelect(item.path),
               ),
-              if (item.children.isNotEmpty && !_collapsed.contains(item.path))
-                for (final child in item.children)
-                  Padding(
-                    padding:
-                        const EdgeInsetsDirectional.only(start: AppSpacing.s4),
-                    child: _NavTile(
-                      icon: child.icon,
-                      label: child.label,
-                      selected: _isActive(child.path),
-                      onTap: () => widget.onSelect(child.path),
-                    ),
-                  ),
-            ],
           ],
         ),
       ),

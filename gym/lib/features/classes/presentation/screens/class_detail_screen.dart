@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/date/jalali.dart';
 import '../../../../core/design/app_tokens.dart';
+import '../../../../core/navigation/app_top_bar.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/info_row.dart';
@@ -27,7 +28,7 @@ class ClassDetailScreen extends ConsumerWidget {
     final count = ref.watch(classEnrollmentCountProvider(classId));
 
     return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(middle: Text('اطلاعات کلاس')),
+      navigationBar: appTopBar(context, title: 'اطلاعات کلاس'),
       child: SafeArea(
         child: c.when(
           loading: () => const Center(child: CupertinoActivityIndicator()),

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/design/app_tokens.dart';
 import '../../../../core/navigation/app_shell.dart';
+import '../../../../core/navigation/app_top_bar.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/wizard_chrome.dart';
 import '../../domain/models/person_kind.dart';
@@ -11,6 +13,7 @@ import '../widgets/feed_states.dart';
 import '../widgets/user_card.dart';
 import '../wizards/user_wizard.dart';
 
+/// صفحه‌ی کاربران با سه تب: ورزشکاران (پیش‌فرض)، مربیان و نیروهای خدماتی.
 class UsersListScreen extends ConsumerStatefulWidget {
   const UsersListScreen({super.key, required this.kind});
 
@@ -19,6 +22,8 @@ class UsersListScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<UsersListScreen> createState() => _UsersListScreenState();
 }
+
+const _tabs = [PersonKind.athlete, PersonKind.coach, PersonKind.staff];
 
 class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   final _scroll = ScrollController();
@@ -51,7 +56,10 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     });
   }
 
-  List<Widget> _body(UsersFeedState feed, UsersFeedController notifier) {
+  void _open(String id) => context.push('/users/profile/$id');
+
+  List<Widget> _feedSlivers(
+      UsersFeedState feed, UsersFeedController notifier) {
     if (feed.isLoading && feed.items.isEmpty) {
       return const <Widget>[
         SliverFillRemaining(child: Center(child: CupertinoActivityIndicator())),
@@ -65,19 +73,38 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     if (feed.items.isEmpty) {
       return const <Widget>[SliverFillRemaining(child: FeedEmpty())];
     }
+
+    final wide = AppShellScope.maybeOf(context)?.isWide ?? false;
+    final list = wide
+        // دسکتاپ: دو ستون، پر کردن سطری (۱-۲ و ۳-۴ ...)
+        ? SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            sliver: SliverGrid.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: AppSpacing.s2,
+              crossAxisSpacing: AppSpacing.s2,
+              childAspectRatio: 3.2,
+              children: [
+                for (final r in feed.items)
+                  UserGridCard(
+                    record: r,
+                    onTap: () => _open(r.user.id.value),
+                  ),
+              ],
+            ),
+          )
+        // موبایل: یک ستون
+        : SliverToBoxAdapter(
+            child: CupertinoListSection.insetGrouped(
+              children: [
+                for (final r in feed.items)
+                  UserCard(record: r, onTap: () => _open(r.user.id.value)),
+              ],
+            ),
+          );
+
     return <Widget>[
-      SliverToBoxAdapter(
-        child: CupertinoListSection.insetGrouped(
-          children: [
-            for (final record in feed.items)
-              UserCard(
-                record: record,
-                onTap: () =>
-                    context.push('/users/profile/${record.user.id.value}'),
-              ),
-          ],
-        ),
-      ),
+      list,
       SliverToBoxAdapter(child: FeedFooter(isLoadingMore: feed.isLoadingMore)),
     ];
   }
@@ -88,17 +115,33 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     final notifier = ref.read(usersFeedProvider(widget.kind).notifier);
 
     return CupertinoPageScaffold(
+      navigationBar: appTopBar(context, title: 'کاربران'),
       child: CustomScrollView(
         controller: _scroll,
         slivers: [
-          CupertinoSliverNavigationBar(
-            largeTitle: Text(widget.kind.pluralLabel),
-            leading: appMenuLeading(context),
-          ),
           CupertinoSliverRefreshControl(onRefresh: notifier.refresh),
+          SliverPadding(padding: EdgeInsets.only(top: navBarInset(context))),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: CupertinoSlidingSegmentedControl<PersonKind>(
+                groupValue: widget.kind,
+                onValueChanged: (k) {
+                  if (k != null && k != widget.kind) context.go(k.listRoute);
+                },
+                children: {
+                  for (final k in _tabs)
+                    k: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(k.pluralLabel),
+                    ),
+                },
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: CupertinoSearchTextField(
                 placeholder: 'جستجوی نام یا شماره موبایل',
                 onChanged: _onSearch,
@@ -107,7 +150,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: AppPrimaryButton(
                 label: 'افزودن ${widget.kind.label}',
                 icon: CupertinoIcons.add,
@@ -121,7 +164,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
               ),
             ),
           ),
-          ..._body(feed, notifier),
+          ..._feedSlivers(feed, notifier),
         ],
       ),
     );

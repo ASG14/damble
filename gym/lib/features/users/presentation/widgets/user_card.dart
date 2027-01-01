@@ -9,11 +9,11 @@ import '../../domain/models/staff_profile.dart';
 import 'status_badge.dart';
 import 'user_avatar.dart';
 
-/// خلاصه‌ی نقش برای کارت: مثلاً «مدیر · شرح وظیفه» یا «بدنسازی، تغذیه»
+/// خلاصه‌ی نقش برای کارت: عنوان شغلی یا رشته‌های ورزشی
 String personSummary(PersonRecord r) => switch (r.profile) {
-      StaffProfile p => '${p.role.label} · ${p.jobDescription}',
-      CoachProfile p => p.specialties.join('، '),
-      AthleteProfile p => p.goal,
+      StaffProfile p => p.jobTitle,
+      CoachProfile p => p.athlete.disciplines.join('، '),
+      AthleteProfile p => p.info.disciplines.join('، '),
       _ => '',
     };
 
@@ -55,6 +55,67 @@ class UserCard extends StatelessWidget {
         ],
       ),
       trailing: const CupertinoListTileChevron(),
+    );
+  }
+}
+
+/// کارت شبکه‌ای برای نمای دسکتاپ (دو ستونه).
+class UserGridCard extends StatelessWidget {
+  const UserGridCard({super.key, required this.record, required this.onTap});
+
+  final PersonRecord record;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final u = record.user;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.s3),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        child: Row(
+          children: [
+            UserAvatar(name: u.fullName, url: u.avatarUrl, size: 44),
+            const SizedBox(width: AppSpacing.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    u.fullName,
+                    style: AppText.heading,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    personSummary(record),
+                    style: AppText.caption(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.s1),
+                  Row(
+                    children: [
+                      StatusBadge(status: u.status),
+                      const SizedBox(width: AppSpacing.s2),
+                      Text(toPersianDigits(u.phone),
+                          style: AppText.caption(context)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const CupertinoListTileChevron(),
+          ],
+        ),
+      ),
     );
   }
 }

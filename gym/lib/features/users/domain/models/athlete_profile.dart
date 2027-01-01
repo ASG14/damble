@@ -1,23 +1,20 @@
 import '../../../../core/domain/user/profile.dart';
 import '../../../../core/domain/user/user.dart';
+import 'athlete_info.dart';
 
-/// پروفایل ورزشکار
+/// پروفایل ورزشکار: اطلاعات ورزشی
 final class AthleteProfile implements Profile {
   const AthleteProfile({
     required this.userId,
     required this.gymId,
-    required this.heightCm,
-    required this.weightKg,
-    required this.goal,
+    required this.info,
   });
 
   @override
   final UserId userId;
   @override
   final String gymId;
-  final int heightCm;
-  final int weightKg;
-  final String goal;
+  final AthleteInfo info;
 
   @override
   String get kind => 'athlete';

@@ -23,19 +23,7 @@ class AppShellScope extends InheritedWidget {
       isWide != oldWidget.isWide;
 }
 
-/// دکمه‌ی منو برای نوار بالای صفحات اصلی در موبایل.
-/// در نمایش عریض (سایدبار ثابت) null برمی‌گرداند تا دکمه‌ای نمایش داده نشود.
-Widget? appMenuLeading(BuildContext context) {
-  final scope = AppShellScope.maybeOf(context);
-  if (scope == null || scope.isWide) return null;
-  return CupertinoButton(
-    padding: EdgeInsets.zero,
-    onPressed: scope.openSidebar,
-    child: const Icon(CupertinoIcons.sidebar_left),
-  );
-}
-
-/// در صفحه‌ی عریض، نوار کناری ثابت است. در موبایل با دکمه‌ی نوار بالای صفحه باز می‌شود.
+/// دسکتاپ: سایدبار ثابت سمت راست. موبایل: منوی کشویی از سمت راست با دکمه‌ی همبرگری در نوار بالا.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.location, required this.child});
 
@@ -51,7 +39,7 @@ class AppShell extends StatelessWidget {
         final wide = constraints.maxWidth >= _wideBreakpoint;
         final content = AppShellScope(
           isWide: wide,
-          openSidebar: () => _openSidebar(context),
+          openSidebar: () => _openDrawer(context),
           child: child,
         );
         if (!wide) return content;
@@ -72,20 +60,34 @@ class AppShell extends StatelessWidget {
     );
   }
 
-  void _openSidebar(BuildContext context) {
-    showCupertinoModalPopup<void>(
+  void _openDrawer(BuildContext context) {
+    showGeneralDialog<void>(
       context: context,
-      builder: (popupContext) => CupertinoPopupSurface(
+      barrierDismissible: true,
+      barrierLabel: 'بستن منو',
+      barrierColor: const Color(0x66000000),
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (dialogContext, _, __) => Align(
+        // در RTL این سمت راست صفحه است.
+        alignment: AlignmentDirectional.centerStart,
         child: SizedBox(
-          height: MediaQuery.sizeOf(popupContext).height * 0.7,
+          width: 280,
+          height: double.infinity,
           child: AppSidebar(
             location: location,
             onSelect: (path) {
-              popupContext.go(path);
-              Navigator.of(popupContext).pop();
+              Navigator.of(dialogContext).pop();
+              dialogContext.go(path);
             },
           ),
         ),
+      ),
+      transitionBuilder: (ctx, animation, _, child) => SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+        child: child,
       ),
     );
   }

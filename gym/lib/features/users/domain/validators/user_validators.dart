@@ -13,6 +13,11 @@ abstract final class UserValidators {
           ? null
           : 'شماره موبایل معتبر نیست.';
 
+  static String? nationalCode(String value) =>
+      RegExp(r'^\d{10}$').hasMatch(toEnglishDigits(value).trim())
+          ? null
+          : 'کد ملی باید ۱۰ رقم باشد.';
+
   static String? email(String value) {
     final v = value.trim();
     if (v.isEmpty) return null;
@@ -22,10 +27,13 @@ abstract final class UserValidators {
   }
 
   static String? number(String value,
-      {required String label, bool required = false, int min = 0}) {
+      {required String label, bool required = false, int min = 0, int? max}) {
     final v = toEnglishDigits(value).trim();
     if (v.isEmpty) return required ? '$label را وارد کنید.' : null;
     final n = int.tryParse(v);
-    return (n == null || n < min) ? '$label نامعتبر است.' : null;
+    if (n == null || n < min || (max != null && n > max)) {
+      return '$label نامعتبر است.';
+    }
+    return null;
   }
 }

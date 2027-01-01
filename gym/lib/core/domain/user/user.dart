@@ -43,6 +43,10 @@ final class User {
     this.birthDate,
     this.status = UserStatus.active,
     required this.createdAt,
+    this.nationalCode,
+    this.province,
+    this.city,
+    this.address,
   });
 
   final UserId id;
@@ -55,6 +59,12 @@ final class User {
   final UserStatus status;
   final DateTime createdAt;
 
+  /// اطلاعات کاربری عمومی (برای همه‌ی کاربران)
+  final String? nationalCode;
+  final String? province;
+  final String? city;
+  final String? address;
+
   User copyWith({
     String? fullName,
     String? phone,
@@ -63,9 +73,17 @@ final class User {
     Gender? gender,
     DateTime? birthDate,
     UserStatus? status,
+    String? nationalCode,
+    String? province,
+    String? city,
+    String? address,
   }) =>
       User(
         id: id,
+        nationalCode: nationalCode ?? this.nationalCode,
+        province: province ?? this.province,
+        city: city ?? this.city,
+        address: address ?? this.address,
         fullName: fullName ?? this.fullName,
         phone: phone ?? this.phone,
         email: email ?? this.email,

@@ -4,6 +4,8 @@ import '../../../../core/utils/format.dart';
 import '../../domain/models/person_draft.dart';
 import '../../domain/models/person_kind.dart';
 import '../../domain/models/person_record.dart';
+import '../../domain/models/athlete_info.dart';
+import '../../domain/models/job_info.dart';
 import '../../domain/models/staff_profile.dart';
 import '../../domain/repositories/users_repository.dart';
 
@@ -50,14 +52,24 @@ class MockUsersRepository implements UsersRepository {
         gender: i.isEven ? Gender.male : Gender.female,
         birthDate: DateTime(1980 + i % 20, 1 + i % 12, 1 + i % 27),
         status: i % 7 == 0 ? UserStatus.suspended : UserStatus.active,
-        staffRole: StaffRole.values[i % 4],
-        jobDescription: 'وظیفه‌ی نمونه',
-        monthlySalary: 25000000 + i * 1000000,
-        weeklyHours: 40 + i % 10,
-        specialties: const ['بدنسازی', 'تغذیه'],
+        nationalCode: '00${(1000000 + i * 7919) % 100000000}'.padLeft(10, '0'),
+        province: 'تهران',
+        city: 'تهران',
+        address: 'خیابان نمونه، پلاک ${i + 1}',
         heightCm: 160 + i % 25,
         weightKg: 55 + i % 30,
-        goal: 'آمادگی عمومی',
+        hasIllness: i % 5 == 0,
+        illnessNote: i % 5 == 0 ? 'آسم خفیف' : '',
+        hasSurgery: i % 6 == 0,
+        surgeryNote: i % 6 == 0 ? 'آپاندیس' : '',
+        insurance: SportsInsuranceStatus.values[i % 3],
+        disciplines: const ['بدنسازی', 'تغذیه ورزشی'],
+        jobTitle: kJobTitles[i % kJobTitles.length],
+        professionalHistory: '۵ سال سابقه‌ی فعالیت',
+        educationDocs: const ['مدرک دیپلم'],
+        professionalDocs: const ['گواهی مربیگری'],
+        fixedIncome: 25000000 + i * 1000000,
+        commissionPercent: 5 + i % 5,
       );
       _records.add(PersonRecord(
         user: draft.toUser(
@@ -176,7 +188,13 @@ class MockUsersRepository implements UsersRepository {
         createdAt: old.user.createdAt,
         avatarUrl: old.user.avatarUrl,
       ),
-      profile: draft.toProfile(id: id, gymId: gymId),
+      profile: draft.toProfile(
+        id: id,
+        gymId: gymId,
+        hiredAt: old.profile is StaffProfile
+            ? (old.profile as StaffProfile).hiredAt
+            : null,
+      ),
     );
     _records[index] = updated;
     return updated;
@@ -193,18 +211,9 @@ class MockUsersRepository implements UsersRepository {
     final current = _records[index];
     if (current.kind == kind) return current;
 
-    final user = current.user;
-    final draft = PersonDraft(
-      kind: kind,
-      fullName: user.fullName,
-      phone: user.phone,
-      email: user.email,
-      gender: user.gender,
-      birthDate: user.birthDate,
-      status: user.status,
-    );
+    final draft = PersonDraft.fromUser(current.user, kind);
     final updated = PersonRecord(
-      user: user,
+      user: current.user,
       profile: draft.toProfile(id: id, gymId: gymId),
     );
     _records[index] = updated;

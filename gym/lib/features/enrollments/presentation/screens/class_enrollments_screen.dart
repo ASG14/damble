@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/design/app_tokens.dart';
+import '../../../../core/navigation/app_top_bar.dart';
 import '../../../../core/session/session.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/app_alerts.dart';
@@ -25,7 +26,7 @@ class ClassEnrollmentsScreen extends ConsumerWidget {
     final athletes = ref.watch(athletesProvider).valueOrNull ?? const <PersonRecord>[];
 
     return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(middle: Text('ثبت‌نام ورزشکاران')),
+      navigationBar: appTopBar(context, title: 'ثبت‌نام ورزشکاران'),
       child: SafeArea(
         child: classes.when(
           loading: () => const Center(child: CupertinoActivityIndicator()),

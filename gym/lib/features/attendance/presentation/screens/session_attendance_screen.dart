@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/date/jalali.dart';
 import '../../../../core/design/app_tokens.dart';
+import '../../../../core/navigation/app_top_bar.dart';
 import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';
 import '../../../../core/utils/format.dart';
@@ -50,7 +51,7 @@ class _SessionAttendanceScreenState
     final records = ref.watch(sessionAttendanceProvider(_key));
 
     return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(middle: Text('حضور و غیاب جلسه')),
+      navigationBar: appTopBar(context, title: 'حضور و غیاب جلسه'),
       child: SafeArea(
         child: c.when(
           loading: () => const Center(child: CupertinoActivityIndicator()),
