@@ -165,17 +165,17 @@ class ProfileSectionScreen extends ConsumerWidget {
     final p = record.profile;
     final j = _jobOf(p);
     if (j == null) return const <Widget>[];
-    final isStaff = p is StaffProfile;
+    final staff = p is StaffProfile ? p : null;
     return [
       CupertinoListSection.insetGrouped(
         header: const Text('جایگاه'),
         children: [
-          if (isStaff)
-            InfoRow(label: 'عنوان شغلی', value: (p as StaffProfile).jobTitle),
-          if (isStaff)
+          if (staff != null)
+            InfoRow(label: 'عنوان شغلی', value: staff.jobTitle),
+          if (staff != null)
             InfoRow(
                 label: 'تاریخ استخدام',
-                value: formatJalaliLong((p as StaffProfile).hiredAt)),
+                value: formatJalaliLong(staff.hiredAt)),
         ],
       ),
       CupertinoListSection.insetGrouped(

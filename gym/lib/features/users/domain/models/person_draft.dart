@@ -5,7 +5,6 @@ import 'athlete_profile.dart';
 import 'coach_profile.dart';
 import 'job_info.dart';
 import 'person_kind.dart';
-import 'person_record.dart';
 import 'staff_profile.dart';
 
 /// داده‌ی ورودی فرم افزودن و ویرایش. از آن User و پروفایل ساخته می‌شود.

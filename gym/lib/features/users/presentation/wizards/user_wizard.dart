@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/date/jalali.dart';
 import '../../../../core/design/app_tokens.dart';
 import '../../../../core/domain/user/user.dart';
 import '../../../../core/session/session.dart';

@@ -48,14 +48,12 @@ class _NavTile extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.trailing,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final IconData? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -86,8 +84,6 @@ class _NavTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (trailing != null)
-              Icon(trailing, size: 14, color: c.secondaryLabel),
           ],
         ),
       ),
